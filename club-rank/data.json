@@ -1,0 +1,1176 @@
+{
+  "clubName": "咸鱼之王俱乐部",
+  "assessmentCycle": "1个月",
+  "matchesPerMonth": 5,
+  "excludePantao": true,
+  "updatedAt": "2026-12-03T09:18:50.438Z",
+  "currentMonthId": "mo-2612",
+  "elimQuota": 3,
+  "months": [
+    {
+      "id": "mo-2612",
+      "label": "26.12月"
+    }
+  ],
+  "rules": {
+    "weights": {
+      "red": 50,
+      "kd": 30,
+      "active": 20
+    },
+    "redRankTiers": [
+      {
+        "maxRank": 5,
+        "score": 100
+      },
+      {
+        "maxRank": 10,
+        "score": 90
+      },
+      {
+        "maxRank": 15,
+        "score": 80
+      },
+      {
+        "maxRank": 20,
+        "score": 70
+      },
+      {
+        "maxRank": 25,
+        "score": 60
+      }
+    ],
+    "redTailCount": 5,
+    "redTailBaseScore": 50,
+    "redTailStepPenalty": 5,
+    "kdRankTiers": [
+      {
+        "maxRank": 5,
+        "score": 100
+      },
+      {
+        "maxRank": 10,
+        "score": 90
+      },
+      {
+        "maxRank": 15,
+        "score": 80
+      },
+      {
+        "maxRank": 20,
+        "score": 70
+      },
+      {
+        "maxRank": 25,
+        "score": 55
+      }
+    ],
+    "tailStartRank": 26,
+    "tailBaseScore": 50,
+    "tailStepPenalty": 5,
+    "monthReviveScores": {
+      "m0": 50,
+      "m1": 35,
+      "m2": 20,
+      "m3Plus": 0
+    },
+    "chatThreshold": 10,
+    "chatPassScore": 50
+  },
+  "lineupOptions": [
+    "典韦",
+    "三蜀",
+    "姜维",
+    "吴国",
+    "毒爆",
+    "合力赵云",
+    "关羽",
+    "吕布",
+    "孙策",
+    "司马懿",
+    "诸葛",
+    "群雄"
+  ],
+  "members": [
+    {
+      "id": "m-1",
+      "name": "龙傲天",
+      "gameId": "247415728",
+      "lineup": "典韦",
+      "red": 67,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-2",
+      "name": "华法琳",
+      "gameId": "250489039",
+      "lineup": "三蜀",
+      "red": 64,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-3",
+      "name": "沙雕策花",
+      "gameId": "240645134",
+      "lineup": "姜维",
+      "red": 60,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-4",
+      "name": "屁桃",
+      "gameId": "240726713",
+      "lineup": "三蜀",
+      "red": 60,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-5",
+      "name": "退游",
+      "gameId": "240692175",
+      "lineup": "吴国",
+      "red": 58,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-6",
+      "name": "山河-舍得",
+      "gameId": "242344864",
+      "lineup": "毒爆",
+      "red": 56,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-7",
+      "name": "小霸王",
+      "gameId": "240698636",
+      "lineup": "毒爆",
+      "red": 55,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-8",
+      "name": "一页书",
+      "gameId": "242678344",
+      "lineup": "吴国",
+      "red": 55,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-9",
+      "name": "不出指定不氪",
+      "gameId": "243900150",
+      "lineup": "合力赵云",
+      "red": 55,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-10",
+      "name": "時代の骄傲",
+      "gameId": "240648017",
+      "lineup": "毒爆",
+      "red": 53,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-11",
+      "name": "球球",
+      "gameId": "240648936",
+      "lineup": "吴国",
+      "red": 52,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-12",
+      "name": "溺水的鱼",
+      "gameId": "242057529",
+      "lineup": "吴国",
+      "red": 52,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-13",
+      "name": "无敌战神",
+      "gameId": "441821023",
+      "lineup": "吴国",
+      "red": 51,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-14",
+      "name": "哈哈哈哈娃娃鱼",
+      "gameId": "240646486",
+      "lineup": "关羽",
+      "red": 51,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-15",
+      "name": "傻博弈有戏",
+      "gameId": "240645401",
+      "lineup": "吴国",
+      "red": 50,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-16",
+      "name": "出金就氪",
+      "gameId": "446416767",
+      "lineup": "合力赵云",
+      "red": 50,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-17",
+      "name": "杰尼",
+      "gameId": "240645235",
+      "lineup": "吴国",
+      "red": 49,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-18",
+      "name": "转运转转转运",
+      "gameId": "243320187",
+      "lineup": "典韦",
+      "red": 49,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-19",
+      "name": "渡己",
+      "gameId": "438590515",
+      "lineup": "吴国",
+      "red": 48,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-20",
+      "name": "半夏、微凉",
+      "gameId": "245331058",
+      "lineup": "吴国",
+      "red": 47,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-21",
+      "name": "风起",
+      "gameId": "241058672",
+      "lineup": "关羽",
+      "red": 47,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-22",
+      "name": "瑞珩",
+      "gameId": "242055531",
+      "lineup": "典韦",
+      "red": 47,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-23",
+      "name": "1K带V甩卖",
+      "gameId": "240959496",
+      "lineup": "",
+      "red": 46,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-24",
+      "name": "°暖情ະ",
+      "gameId": "240647041",
+      "lineup": "吕布",
+      "red": 46,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-25",
+      "name": "璀璨",
+      "gameId": "241206054",
+      "lineup": "合力赵云",
+      "red": 46,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-26",
+      "name": "不出速度不氪",
+      "gameId": "241473017",
+      "lineup": "关羽",
+      "red": 45,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-27",
+      "name": "划测狗",
+      "gameId": "240646089",
+      "lineup": "关羽",
+      "red": 45,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-28",
+      "name": "哄哄",
+      "gameId": "242058849",
+      "lineup": "合力赵云",
+      "red": 43,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-29",
+      "name": "这一棍会很帅",
+      "gameId": "240646668",
+      "lineup": "吕布",
+      "red": 45,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-30",
+      "name": "肄钙真划厕",
+      "gameId": "240646243",
+      "lineup": "毒爆",
+      "red": 45,
+      "status": "正常考核",
+      "months": {
+        "mo-2612": {
+          "chats": 0,
+          "bonus": 0,
+          "matches": [
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            },
+            {
+              "kd": null,
+              "reviveDone": "是"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

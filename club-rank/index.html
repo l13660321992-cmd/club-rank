@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>咸鱼之王俱乐部 · 长期单月盐场考核与排名系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: radial-gradient(circle at 18% 0%, #17253b 0%, #0b1120 48%, #070b14 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.85);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.75;
+    }
+    .sticky-col-name {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background-color: #0f172a;
+      box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.55);
+    }
+    tr.danger-row .sticky-col-name {
+      background-color: #29131c;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- 顶部提示消息容器 -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- 主容器 -->
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- 顶部品牌与公开/管理切换区 -->
+    <header class="rounded-2xl bg-slate-900/90 border border-slate-700/70 backdrop-blur-md p-4 sm:p-6 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide bg-sky-500/15 text-sky-300 border border-sky-400/30">
+              单月考核周期 · 5场盐场（不含蟠桃）
+            </span>
+            <span id="modeStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+              公开看榜模式（全量只读）
+            </span>
+            <span id="saveIndicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 border border-slate-700">
+              本地缓存就绪
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+            咸鱼之王俱乐部 · <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-slate-100 to-amber-300">长期单月盐场考核系统</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            1个月为一期独立考核 · 每月5场盐场（不含蟠桃） · 支持 26.12月 → 27.01月 长期顺延 · 后台可配权重与规则 · 零成本同步
+          </p>
+        </div>
+
+        <!-- 公开/管理模式切换 + 常用动作 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-950/90 p-1 border border-slate-700/80">
+            <button type="button" id="btnPublicMode" onclick="switchToPublicMode()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+              公开看榜
+            </button>
+            <button type="button" id="btnAdminMode" onclick="requestSwitchToAdminMode()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+              管理录分
+            </button>
+          </div>
+
+          <button type="button" onclick="openCloudModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-950/80 hover:bg-sky-900 text-sky-200 border border-sky-700/60 transition">
+            云端 / JSON 同步
+          </button>
+
+          <button type="button" onclick="openCopyModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg shadow-amber-500/20 transition">
+            复制群榜单
+          </button>
+
+          <button type="button" onclick="exportCSV()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/80 transition">
+            导出 CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- 管理模式专属快捷条 -->
+      <div id="adminOnlyActions" class="hidden mt-4 pt-3.5 border-t border-amber-500/30 flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openAddMemberModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            + 新增成员
+          </button>
+          <button type="button" onclick="exportDataJsonFile()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+            导出 data.json（静态托管用）
+          </button>
+          <button type="button" id="quickPublishBtn" onclick="quickPublishToCloud()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+            一键发布到云端
+          </button>
+          <label class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/80 cursor-pointer transition">
+            导入 JSON
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openPasswordModal()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+            修改管理口令
+          </button>
+          <button type="button" onclick="requestFactoryReset()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-700/60 transition">
+            恢复默认名单
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 关键指标概览卡片 -->
+    <section id="summaryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></section>
+
+    <!-- 视图导航与筛选控制条 -->
+    <section class="rounded-2xl bg-slate-900/90 border border-slate-700/70 p-3.5 sm:p-4 shadow-xl">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+        <!-- 视图标签（动态渲染当月总榜 / 5场盐场明细 / 规则与权重） -->
+        <div id="dynamicTabsBar" class="flex items-center gap-1.5 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800 overflow-x-auto"></div>
+
+        <!-- 筛选与淘汰线设置 -->
+        <div id="listControls" class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:flex-initial">
+            <input type="text" id="searchInput" oninput="renderApp()" placeholder="搜索昵称 / 游戏ID / 阵容..." class="w-full sm:w-52 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700/90 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <select id="statusFilter" onchange="renderApp()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700/90 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="all">全部状态</option>
+            <option value="正常考核">正常考核</option>
+            <option value="warning">仅看淘汰预警</option>
+            <option value="新人保护">新人保护</option>
+            <option value="已请假免考">已请假免考</option>
+          </select>
+
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700/90 text-xs">
+            <span class="text-slate-400">单月末位预警:</span>
+            <select id="elimQuotaSelect" onchange="updateElimQuota(this.value)" class="bg-transparent text-rose-400 font-bold focus:outline-none">
+              <option value="0" class="bg-slate-900">关闭</option>
+              <option value="2" class="bg-slate-900">末位 2 名</option>
+              <option value="3" class="bg-slate-900">末位 3 名</option>
+              <option value="4" class="bg-slate-900">末位 4 名</option>
+              <option value="5" class="bg-slate-900">末位 5 名</option>
+            </select>
+          </div>
+
+          <!-- 移动端宽表/卡片切换 -->
+          <button type="button" id="layoutToggleBtn" onclick="toggleMobileLayoutMode()" class="md:hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-300">
+            切宽表视图
+          </button>
+        </div>
+      </div>
+
+      <!-- 当前视图快捷说明条 -->
+      <div id="viewHintBar" class="mt-3 pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400"></div>
+      <!-- 单月考核月份管理栏 -->
+      <div id="monthManageBar" class="mt-3 pt-3 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2.5 text-xs"></div>
+    </section>
+
+    <!-- 主内容区（单月考核总榜 / 5场盐场明细 / 规则与权重配置 / 移动端卡片） -->
+    <main class="rounded-2xl bg-slate-900/90 border border-slate-700/70 shadow-2xl overflow-hidden">
+      <div id="mobileCardsWrapper" class="md:hidden p-3 space-y-3 hidden"></div>
+      <div id="tableWrapper" class="overflow-x-auto"></div>
+      <div id="rulesPanelWrapper" class="hidden"></div>
+    </main>
+
+  </div>
+
+  <!-- 管理口令解锁弹窗 -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">进入管理录分模式</h3>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-3.5">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          公开看榜模式下所有成绩为只读状态。输入管理口令后可录入盐场 KD、6 次复活、发言数、修改规则权重与顺延月份（初始默认口令：<span class="text-amber-300 font-mono font-bold">888888</span>）。
+        </p>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">管理口令</label>
+          <input type="password" id="adminPasswordInput" required placeholder="请输入管理口令" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">解锁编辑</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 修改管理口令弹窗 -->
+  <div id="passwordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">修改管理口令</h3>
+        <button type="button" onclick="closePasswordModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitNewPassword(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">新管理口令（至少 4 位）</label>
+          <input type="text" id="newAdminPasswordInput" required minlength="4" maxlength="32" placeholder="输入新的管理口令" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">保存新口令</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 零成本云端 / JSON 同步配置弹窗 -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">零成本全员同步设置</h3>
+        <button type="button" onclick="closeCloudModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1.5 text-xs text-slate-300">
+          <div class="font-bold text-sky-300">零成本部署推荐流程（0 元）：</div>
+          <p>1. <strong>静态托管 + data.json</strong>：把 <code class="text-amber-300">club_assessment.html</code>（建议同时放一份 <code class="text-amber-300">index.html</code>）和导出的 <code class="text-amber-300">data.json</code> 放在同一目录部署到 Cloudflare Pages 或 GitHub Pages。</p>
+          <p>2. <strong>长期延续</strong>：按月考核时新增 <code class="text-amber-300">27.01月</code>、<code class="text-amber-300">27.02月</code>，调整红粹/阵容或规则后重新导出 <code class="text-amber-300">data.json</code> 覆盖上传，成员刷新即可看最新单月榜单。</p>
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="cloudAutoPullCheckbox" class="rounded bg-slate-950 border-slate-700 text-sky-500 focus:ring-0" />
+          <span class="text-xs text-slate-200 font-medium">打开网页时自动拉取公开数据源（默认读取同目录 <code class="text-sky-300">./data.json</code>）</span>
+        </label>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">公开读取 JSON 地址（成员访问时自动加载）</label>
+          <input type="text" id="cloudReadUrlInput" placeholder="./data.json 或 https://api.jsonbin.io/v3/b/你的BinID/latest" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500 font-mono" />
+        </div>
+
+        <div id="cloudWriteSection" class="space-y-2.5 pt-2 border-t border-slate-800">
+          <div class="text-xs font-semibold text-amber-300">可选：免费 JSON 云存储写入接口（如 JSONBin PUT 地址）</div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">写入 API URL（留空则使用“导出 data.json”静态覆盖）</label>
+            <input type="text" id="cloudWriteUrlInput" placeholder="https://api.jsonbin.io/v3/b/你的BinID" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500 font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">API Key / Master Key（仅本地管理端保存，导出 data.json 时绝不包含密钥）</label>
+            <input type="password" id="cloudWriteKeyInput" placeholder="可选填写 X-Master-Key" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500 font-mono" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+            立即拉取最新数据
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeCloudModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">关闭</button>
+            <button type="button" onclick="saveCloudSettings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950">保存同步设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增 / 编辑成员弹窗 -->
+  <div id="memberModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="memberModalTitle" class="text-base font-bold text-white">新增俱乐部成员</h3>
+        <button type="button" onclick="closeMemberModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="memberForm" onsubmit="submitMemberForm(event)" class="space-y-3.5">
+        <input type="hidden" id="editMemberId" value="" />
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">成员昵称 <span class="text-rose-400">*</span></label>
+          <input type="text" id="memberName" required maxlength="24" placeholder="输入游戏内昵称" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">游戏 ID</label>
+            <input type="text" id="memberGameId" maxlength="20" placeholder="例如 247415728" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">对应阵容</label>
+            <select id="memberLineupSelect" onchange="handleModalLineupSelectChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-sky-200 focus:outline-none focus:border-sky-500"></select>
+            <input type="text" id="memberLineupCustom" maxlength="20" placeholder="输入自定义阵容名称" class="hidden mt-2 w-full px-3 py-2 rounded-xl bg-slate-950 border border-sky-600/70 text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">红粹数量</label>
+            <input type="number" id="memberRed" min="0" max="300" step="1" value="50" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">考核状态</label>
+            <select id="memberStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+              <option value="正常考核">正常考核</option>
+              <option value="新人保护">新人保护</option>
+              <option value="已请假免考">已请假免考</option>
+            </select>
+          </div>
+          <div>
+            <label id="memberBonusLabel" class="block text-xs font-medium text-slate-300 mb-1">当月功能加分</label>
+            <input type="number" id="memberBonus" min="-50" max="50" step="1" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 复制群内单月榜单文案弹窗 -->
+  <div id="copyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">一键生成群内单月考核榜单</h3>
+        <button type="button" onclick="closeCopyModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onclick="setCopyMode('month')" id="copyModeMonth" class="px-3 py-1.5 rounded-lg font-semibold bg-amber-500 text-slate-950">当前单月考核榜单 + 预警</button>
+        <button type="button" onclick="setCopyMode('detail')" id="copyModeDetail" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">当前单月5场KD明细战报</button>
+      </div>
+      <textarea id="copyTextArea" rows="13" class="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-700/90 text-xs sm:text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-amber-500 font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeCopyModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">关闭</button>
+        <button type="button" onclick="executeCopyText()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950">复制到剪贴板</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认弹窗 -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">确认操作</h3>
+      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">取消</button>
+        <button type="button" id="confirmActionBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 咸鱼之王俱乐部 · 长期单月盐场考核与排名系统
+     * 核心特性：
+     * 1. 1个月为独立考核周期（每月5场盐场，不含蟠桃）
+     * 2. 长期月份顺延（26.12月 -> 27.01月 -> 27.02月...），支持改名、增删与切换当期考核月
+     * 3. 成员随时增删改 + 阵容下拉框（含自定义新增并持久化）
+     * 4. 后台可视化修改红粹/KD/活跃权重比例与各项评分规则
+     */
+    const STORAGE_KEY = 'xianyuzhiwang_club_assessment_v4_monthly';
+    const DEFAULT_ADMIN_PASS = '888888';
+    const DEFAULT_LINEUP_OPTIONS = [
+      '典韦', '三蜀', '姜维', '吴国', '毒爆', '合力赵云', '关羽',
+      '吕布', '孙策', '司马懿', '诸葛', '群雄'
+    ];
+
+    const INITIAL_MEMBERS_RAW = [
+      { id: 'm-1', name: '龙傲天', gameId: '247415728', lineup: '典韦', red: 67 },
+      { id: 'm-2', name: '华法琳', gameId: '250489039', lineup: '三蜀', red: 64 },
+      { id: 'm-3', name: '沙雕策花', gameId: '240645134', lineup: '姜维', red: 60 },
+      { id: 'm-4', name: '屁桃', gameId: '240726713', lineup: '三蜀', red: 60 },
+      { id: 'm-5', name: '退游', gameId: '240692175', lineup: '吴国', red: 58 },
+      { id: 'm-6', name: '山河-舍得', gameId: '242344864', lineup: '毒爆', red: 56 },
+      { id: 'm-7', name: '小霸王', gameId: '240698636', lineup: '毒爆', red: 55 },
+      { id: 'm-8', name: '一页书', gameId: '242678344', lineup: '吴国', red: 55 },
+      { id: 'm-9', name: '不出指定不氪', gameId: '243900150', lineup: '合力赵云', red: 55 },
+      { id: 'm-10', name: '時代の骄傲', gameId: '240648017', lineup: '毒爆', red: 53 },
+      { id: 'm-11', name: '球球', gameId: '240648936', lineup: '吴国', red: 52 },
+      { id: 'm-12', name: '溺水的鱼', gameId: '242057529', lineup: '吴国', red: 52 },
+      { id: 'm-13', name: '无敌战神', gameId: '441821023', lineup: '', red: 51 },
+      { id: 'm-14', name: '哈哈哈哈娃娃鱼', gameId: '240646486', lineup: '关羽', red: 51 },
+      { id: 'm-15', name: '傻博弈有戏', gameId: '240645401', lineup: '吴国', red: 50 },
+      { id: 'm-16', name: '出金就氪', gameId: '446416767', lineup: '合力赵云', red: 50 },
+      { id: 'm-17', name: '杰尼', gameId: '240645235', lineup: '吴国', red: 49 },
+      { id: 'm-18', name: '转运转转转运', gameId: '243320187', lineup: '', red: 49 },
+      { id: 'm-19', name: '渡己', gameId: '438590515', lineup: '吴国', red: 48 },
+      { id: 'm-20', name: '半夏、微凉', gameId: '245331058', lineup: '吴国', red: 47 },
+      { id: 'm-21', name: '风起', gameId: '241058672', lineup: '关羽', red: 47 },
+      { id: 'm-22', name: '瑞珩', gameId: '242055531', lineup: '', red: 47 },
+      { id: 'm-23', name: '1K带V甩卖', gameId: '240959496', lineup: '', red: 46 },
+      { id: 'm-24', name: '°暖情ະ', gameId: '240647041', lineup: '', red: 46 },
+      { id: 'm-25', name: '璀璨', gameId: '241206054', lineup: '', red: 46 },
+      { id: 'm-26', name: '不出速度不氪', gameId: '241473017', lineup: '', red: 45 },
+      { id: 'm-27', name: '划测狗', gameId: '240646089', lineup: '', red: 45 },
+      { id: 'm-28', name: '哄哄', gameId: '242058849', lineup: '', red: 43 },
+      { id: 'm-29', name: '这一棍会很帅', gameId: '240646668', lineup: '', red: 41 },
+      { id: 'm-30', name: '肄钙真划厕', gameId: '240646243', lineup: '', red: 39 }
+    ];
+
+    function createDefaultRules() {
+      return {
+        weights: {
+          red: 50,
+          kd: 30,
+          active: 20
+        },
+        redTiers: [
+          { minRed: 60, score: 100 },
+          { minRed: 57, score: 90 },
+          { minRed: 54, score: 80 },
+          { minRed: 51, score: 70 },
+          { minRed: 48, score: 60 },
+          { minRed: 45, score: 50 },
+          { minRed: 0, score: 40 }
+        ],
+        kdRankTiers: [
+          { maxRank: 5, score: 100 },
+          { maxRank: 10, score: 90 },
+          { maxRank: 15, score: 80 },
+          { maxRank: 20, score: 70 },
+          { maxRank: 25, score: 55 }
+        ],
+        tailStartRank: 26,
+        tailBaseScore: 50,
+        tailStepPenalty: 5,
+        monthReviveScores: {
+          m0: 50,
+          m1: 35,
+          m2: 20,
+          m3Plus: 0
+        },
+        chatThreshold: 10,
+        chatPassScore: 50
+      };
+    }
+
+    function normalizeRules(rawRules) {
+      const def = createDefaultRules();
+      if (!rawRules || typeof rawRules !== 'object') return def;
+
+      const wRaw = rawRules.weights || {};
+      const redW = Number.isFinite(Number(wRaw.red)) ? Math.max(0, Number(wRaw.red)) : def.weights.red;
+      const kdW = Number.isFinite(Number(wRaw.kd)) ? Math.max(0, Number(wRaw.kd)) : def.weights.kd;
+      const activeW = Number.isFinite(Number(wRaw.active)) ? Math.max(0, Number(wRaw.active)) : def.weights.active;
+
+      const redTiers = Array.isArray(rawRules.redTiers) && rawRules.redTiers.length > 0
+        ? rawRules.redTiers
+            .map((t) => ({
+              minRed: Number.isFinite(Number(t.minRed)) ? Math.max(0, Math.floor(Number(t.minRed))) : 0,
+              score: Number.isFinite(Number(t.score)) ? Math.max(0, Math.min(200, Number(t.score))) : 0
+            }))
+            .sort((a, b) => b.minRed - a.minRed)
+        : def.redTiers;
+
+      const kdRankTiers = Array.isArray(rawRules.kdRankTiers) && rawRules.kdRankTiers.length > 0
+        ? rawRules.kdRankTiers
+            .map((t) => ({
+              maxRank: Number.isFinite(Number(t.maxRank)) ? Math.max(1, Math.floor(Number(t.maxRank))) : 1,
+              score: Number.isFinite(Number(t.score)) ? Math.max(0, Math.min(200, Number(t.score))) : 0
+            }))
+            .sort((a, b) => a.maxRank - b.maxRank)
+        : def.kdRankTiers;
+
+      const mRev = rawRules.monthReviveScores || {};
+
+      return {
+        weights: { red: redW, kd: kdW, active: activeW },
+        redTiers,
+        kdRankTiers,
+        tailStartRank: Number.isFinite(Number(rawRules.tailStartRank)) ? Math.max(2, Math.floor(Number(rawRules.tailStartRank))) : def.tailStartRank,
+        tailBaseScore: Number.isFinite(Number(rawRules.tailBaseScore)) ? Math.max(0, Number(rawRules.tailBaseScore)) : def.tailBaseScore,
+        tailStepPenalty: Number.isFinite(Number(rawRules.tailStepPenalty)) ? Math.max(0, Number(rawRules.tailStepPenalty)) : def.tailStepPenalty,
+        monthReviveScores: {
+          m0: Number.isFinite(Number(mRev.m0)) ? Number(mRev.m0) : def.monthReviveScores.m0,
+          m1: Number.isFinite(Number(mRev.m1)) ? Number(mRev.m1) : def.monthReviveScores.m1,
+          m2: Number.isFinite(Number(mRev.m2)) ? Number(mRev.m2) : def.monthReviveScores.m2,
+          m3Plus: Number.isFinite(Number(mRev.m3Plus)) ? Number(mRev.m3Plus) : def.monthReviveScores.m3Plus
+        },
+        chatThreshold: Number.isFinite(Number(rawRules.chatThreshold)) ? Math.max(0, Math.floor(Number(rawRules.chatThreshold))) : def.chatThreshold,
+        chatPassScore: Number.isFinite(Number(rawRules.chatPassScore)) ? Math.max(0, Number(rawRules.chatPassScore)) : def.chatPassScore
+      };
+    }
+
+    function createEmptyMonthRecord() {
+      return {
+        chats: 0,
+        bonus: 0,
+        matches: [
+          { kd: null, reviveDone: '是' },
+          { kd: null, reviveDone: '是' },
+          { kd: null, reviveDone: '是' },
+          { kd: null, reviveDone: '是' },
+          { kd: null, reviveDone: '是' }
+        ]
+      };
+    }
+
+    function normalizeMonthRecord(m) {
+      const base = createEmptyMonthRecord();
+      if (!m || typeof m !== 'object') return base;
+      const chats = Number.isFinite(Number(m.chats)) ? Math.max(0, Math.floor(Number(m.chats))) : 0;
+      const bonus = Number.isFinite(Number(m.bonus)) ? Math.max(-50, Math.min(50, Number(m.bonus))) : 0;
+      const matches = [0, 1, 2, 3, 4].map((idx) => {
+        const item = Array.isArray(m.matches) ? m.matches[idx] : null;
+        let kd = null;
+        if (item && item.kd !== null && item.kd !== undefined && String(item.kd).trim() !== '') {
+          const parsed = Number(item.kd);
+          if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
+            kd = Math.max(0, Number(parsed.toFixed(2)));
+          }
+        }
+        let reviveDone = '是';
+        if (item && (item.reviveDone === '是' || item.reviveDone === '否' || item.reviveDone === '请假')) {
+          reviveDone = item.reviveDone;
+        }
+        return { kd, reviveDone };
+      });
+      return { chats, bonus, matches };
+    }
+
+    function suggestNextMonthLabel(existingMonths) {
+      const list = Array.isArray(existingMonths) ? existingMonths : [];
+      if (list.length === 0) return '26.12月';
+      const lastLabel = String(list[list.length - 1]?.label || '').trim();
+
+      const ymMatch = lastLabel.match(/^(\d{2})[.\-/](\d{1,2})\s*月?$/);
+      if (ymMatch) {
+        let yy = parseInt(ymMatch[1], 10);
+        let mm = parseInt(ymMatch[2], 10) + 1;
+        if (mm > 12) {
+          mm = 1;
+          yy = (yy + 1) % 100;
+        }
+        return `${String(yy).padStart(2, '0')}.${String(mm).padStart(2, '0')}月`;
+      }
+
+      const mOnlyMatch = lastLabel.match(/^(\d{1,2})\s*月$/);
+      if (mOnlyMatch) {
+        return `${parseInt(mOnlyMatch[1], 10) + 1}月`;
+      }
+
+      return `第${list.length + 1}个月`;
+    }
+
+    function createDefaultMonths() {
+      return [
+        { id: 'mo-2612', label: '26.12月' }
+      ];
+    }
+
+    function normalizeMonthsList(rawMonths) {
+      if (Array.isArray(rawMonths) && rawMonths.length > 0) {
+        const seenIds = new Set();
+        return rawMonths.map((item, idx) => {
+          let id = String(item?.id || `mo-${idx + 1}`).trim() || `mo-${idx + 1}`;
+          while (seenIds.has(id)) {
+            id = `${id}-${idx + 1}`;
+          }
+          seenIds.add(id);
+          const label = String(item?.label || `第${idx + 1}个月`).trim() || `第${idx + 1}个月`;
+          return { id, label };
+        });
+      }
+      return createDefaultMonths();
+    }
+
+    function normalizeMember(raw, index, monthIds) {
+      const validStatuses = ['正常考核', '新人保护', '已请假免考'];
+      const status = validStatuses.includes(raw.status) ? raw.status : '正常考核';
+      const lineup = typeof raw.lineup === 'string' ? raw.lineup.trim() : '';
+      const legacyBonus = Number.isFinite(Number(raw.bonus)) ? Number(raw.bonus) : 0;
+
+      const monthsMap = {};
+      if (raw.months && typeof raw.months === 'object') {
+        Object.entries(raw.months).forEach(([k, v]) => {
+          monthsMap[k] = normalizeMonthRecord(v);
+        });
+      }
+      if (raw.m1 && monthIds[0] && !monthsMap[monthIds[0]]) {
+        monthsMap[monthIds[0]] = normalizeMonthRecord(raw.m1);
+      }
+      monthIds.forEach((mId, mIdx) => {
+        if (!monthsMap[mId]) {
+          const emptyRec = createEmptyMonthRecord();
+          if (mIdx === 0 && legacyBonus !== 0) {
+            emptyRec.bonus = legacyBonus;
+          }
+          monthsMap[mId] = emptyRec;
+        }
+      });
+
+      return {
+        id: raw.id || `m-${Date.now()}-${index + 1}`,
+        name: String(raw.name || `成员${index + 1}`).trim(),
+        gameId: String(raw.gameId || '').trim(),
+        lineup,
+        red: Number.isFinite(Number(raw.red)) ? Math.max(0, Math.floor(Number(raw.red))) : 0,
+        status,
+        months: monthsMap
+      };
+    }
+
+    function createDefaultState() {
+      const months = createDefaultMonths();
+      const monthIds = months.map((m) => m.id);
+      const firstMonthId = monthIds[0];
+      return {
+        activeTab: 'cycle',
+        currentMonthId: firstMonthId,
+        isAdminMode: false,
+        adminPasswordHash: DEFAULT_ADMIN_PASS,
+        elimQuota: 3,
+        copyMode: 'month',
+        mobileCardMode: true,
+        lineupOptions: [...DEFAULT_LINEUP_OPTIONS],
+        rules: createDefaultRules(),
+        months,
+        cloud: {
+          autoPull: true,
+          readUrl: './data.json',
+          writeUrl: '',
+          writeKey: '',
+          lastSyncAt: ''
+        },
+        members: INITIAL_MEMBERS_RAW.map((item, idx) => normalizeMember({
+          ...item,
+          status: '正常考核',
+          months: {}
+        }, idx, monthIds))
+      };
+    }
+
+    function buildMergedLineupOptions(customList, members) {
+      const merged = [];
+      const seen = new Set();
+      const pushOption = (val) => {
+        const clean = String(val ?? '').trim();
+        if (!clean || clean === '__custom__' || seen.has(clean)) return;
+        seen.add(clean);
+        merged.push(clean);
+      };
+      DEFAULT_LINEUP_OPTIONS.forEach(pushOption);
+      if (Array.isArray(customList)) {
+        customList.forEach(pushOption);
+      }
+      if (Array.isArray(members)) {
+        members.forEach((m) => pushOption(m?.lineup));
+      }
+      return merged;
+    }
+
+    function ensureLineupInOptions(lineupName) {
+      const clean = String(lineupName ?? '').trim();
+      if (!clean || clean === '__custom__') return;
+      appState.lineupOptions = buildMergedLineupOptions(appState.lineupOptions, appState.members);
+      if (!appState.lineupOptions.includes(clean)) {
+        appState.lineupOptions.push(clean);
+      }
+    }
+
+    function renderLineupSelectHtml(memberId, currentLineup) {
+      const options = buildMergedLineupOptions(appState.lineupOptions, appState.members);
+      const val = String(currentLineup ?? '').trim();
+      const optionTags = [
+        `<option value="" ${val === '' ? 'selected' : ''}>未填阵容</option>`,
+        ...options.map((opt) => `<option value="${escapeHtml(opt)}" ${val === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`),
+        `<option value="__custom__">+ 自定义新阵容...</option>`
+      ].join('');
+
+      return `
+        <select onchange="handleTableLineupChange('${memberId}', this)" title="选择或新增对应阵容" class="mt-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-950 border border-sky-700/60 text-sky-200 focus:outline-none focus:border-sky-400 cursor-pointer max-w-[145px]">
+          ${optionTags}
+        </select>
+      `;
+    }
+
+    function handleTableLineupChange(memberId, selectEl) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      const m = appState.members.find((item) => item.id === memberId);
+      if (!m) return;
+
+      const selectedVal = selectEl.value;
+      if (selectedVal === '__custom__') {
+        openEditMemberModal(memberId, true);
+        return;
+      }
+
+      m.lineup = selectedVal;
+      ensureLineupInOptions(selectedVal);
+      saveState();
+      renderApp();
+      showToastMessage(selectedVal ? `已将「${m.name}」阵容设为「${selectedVal}」` : `已清空「${m.name}」阵容`, 'info');
+    }
+
+    function populateModalLineupSelect(currentLineup, focusCustom = false) {
+      const selectEl = document.getElementById('memberLineupSelect');
+      const customInput = document.getElementById('memberLineupCustom');
+      if (!selectEl || !customInput) return;
+
+      const options = buildMergedLineupOptions(appState.lineupOptions, appState.members);
+      const val = String(currentLineup ?? '').trim();
+      const isKnownOption = val !== '' && options.includes(val);
+
+      selectEl.innerHTML = [
+        `<option value="" ${val === '' && !focusCustom ? 'selected' : ''}>未填阵容</option>`,
+        ...options.map((opt) => `<option value="${escapeHtml(opt)}" ${val === opt && !focusCustom ? 'selected' : ''}>${escapeHtml(opt)}</option>`),
+        `<option value="__custom__" ${focusCustom || (val !== '' && !isKnownOption) ? 'selected' : ''}>+ 自定义输入新阵容...</option>`
+      ].join('');
+
+      if (focusCustom || (val !== '' && !isKnownOption)) {
+        customInput.classList.remove('hidden');
+        customInput.value = isKnownOption ? '' : val;
+        if (focusCustom) {
+          setTimeout(() => customInput.focus(), 20);
+        }
+      } else {
+        customInput.classList.add('hidden');
+        customInput.value = '';
+      }
+    }
+
+    function handleModalLineupSelectChange(val) {
+      const customInput = document.getElementById('memberLineupCustom');
+      if (!customInput) return;
+      if (val === '__custom__') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+        customInput.value = '';
+      }
+    }
+
+    function resolveModalLineupValue() {
+      const selectEl = document.getElementById('memberLineupSelect');
+      const customInput = document.getElementById('memberLineupCustom');
+      const selVal = selectEl ? selectEl.value : '';
+      if (selVal === '__custom__') {
+        return (customInput ? customInput.value : '').trim();
+      }
+      return selVal.trim();
+    }
+
+    function loadState() {
+      try {
+        const rawText = localStorage.getItem(STORAGE_KEY);
+        if (!rawText) return createDefaultState();
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.members)) {
+          return createDefaultState();
+        }
+        const def = createDefaultState();
+        const months = normalizeMonthsList(parsed.months);
+        const monthIds = months.map((m) => m.id);
+        const normalizedMembers = parsed.members.map((m, i) => normalizeMember(m, i, monthIds));
+
+        const currentMonthId = monthIds.includes(parsed.currentMonthId)
+          ? parsed.currentMonthId
+          : monthIds[monthIds.length - 1];
+
+        let activeTab = 'cycle';
+        if (parsed.activeTab === 'cycle' || parsed.activeTab === 'overview') {
+          activeTab = 'cycle';
+        } else if (parsed.activeTab === 'matches' || parsed.activeTab === 'month1' || parsed.activeTab === 'month2') {
+          activeTab = 'matches';
+        } else if (parsed.activeTab === 'rules') {
+          activeTab = 'rules';
+        }
+
+        return {
+          activeTab,
+          currentMonthId,
+          isAdminMode: Boolean(parsed.isAdminMode),
+          adminPasswordHash: typeof parsed.adminPasswordHash === 'string' && parsed.adminPasswordHash.length >= 4
+            ? parsed.adminPasswordHash
+            : DEFAULT_ADMIN_PASS,
+          elimQuota: Number.isFinite(Number(parsed.elimQuota))
+            ? Math.max(0, Math.min(50, Math.floor(Number(parsed.elimQuota))))
+            : 3,
+          copyMode: parsed.copyMode === 'detail' ? 'detail' : 'month',
+          mobileCardMode: parsed.mobileCardMode !== undefined ? Boolean(parsed.mobileCardMode) : true,
+          lineupOptions: buildMergedLineupOptions(parsed.lineupOptions, normalizedMembers),
+          rules: normalizeRules(parsed.rules),
+          months,
+          cloud: {
+            autoPull: parsed.cloud?.autoPull !== undefined ? Boolean(parsed.cloud.autoPull) : def.cloud.autoPull,
+            readUrl: typeof parsed.cloud?.readUrl === 'string' && parsed.cloud.readUrl.trim() ? parsed.cloud.readUrl.trim() : './data.json',
+            writeUrl: typeof parsed.cloud?.writeUrl === 'string' ? parsed.cloud.writeUrl.trim() : '',
+            writeKey: typeof parsed.cloud?.writeKey === 'string' ? parsed.cloud.writeKey.trim() : '',
+            lastSyncAt: typeof parsed.cloud?.lastSyncAt === 'string' ? parsed.cloud.lastSyncAt : ''
+          },
+          members: normalizedMembers
+        };
+      } catch (err) {
+        console.error('读取本地数据失败:', err);
+        return createDefaultState();
+      }
+    }
+
+    let appState = loadState();
+    let pendingConfirmCallback = null;
+    let saveFlashTimer = null;
+
+    function getActiveMonth() {
+      return appState.months.find((m) => m.id === appState.currentMonthId) || appState.months[0];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const badge = document.getElementById('saveIndicator');
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-950/80 text-amber-300 border border-amber-700/60';
+          badge.textContent = '已保存本地';
+          clearTimeout(saveFlashTimer);
+          saveFlashTimer = setTimeout(() => {
+            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 border border-slate-700';
+            badge.textContent = appState.cloud.lastSyncAt ? `同步: ${appState.cloud.lastSyncAt}` : '本地缓存就绪';
+          }, 700);
+        }
+      } catch (err) {
+        console.error('保存本地缓存失败:', err);
+        showToastMessage('本地缓存写入受限，请及时导出 JSON 备份', 'error');
+      }
+    }
+
+    function showToastMessage(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-600/70 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-600/70 text-rose-200',
+        info: 'bg-slate-900/95 border-sky-500/70 text-sky-100'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmActionBtn');
+      btn.onclick = () => {
+        const cb = pendingConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      };
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* =====================================================================
+       长期单月月份管理（自动顺延 26.12月 -> 27.01月、改名、增删、切换当期月）
+       ===================================================================== */
+
+    function selectAssessmentMonth(monthId) {
+      if (!appState.months.some((m) => m.id === monthId)) return;
+      appState.currentMonthId = monthId;
+      saveState();
+      renderApp();
+    }
+
+    function addNextMonthRecord(autoSuggest = true) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      const suggested = autoSuggest ? suggestNextMonthLabel(appState.months) : `第${appState.months.length + 1}个月`;
+      const newId = `mo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      const newMonth = { id: newId, label: suggested };
+      appState.months.push(newMonth);
+      appState.members.forEach((m) => {
+        if (!m.months || typeof m.months !== 'object') m.months = {};
+        m.months[newId] = createEmptyMonthRecord();
+      });
+      appState.currentMonthId = newId;
+      saveState();
+      renderApp();
+      showToastMessage(`已新增单月考核期「${suggested}」（5场盐场）并切换为当期`, 'success');
+    }
+
+    function renameMonthLabel(monthId, newLabel) {
+      guardAdminWrite(() => {
+        const mo = appState.months.find((m) => m.id === monthId);
+        if (!mo) return;
+        const clean = String(newLabel ?? '').trim();
+        if (!clean) {
+          showToastMessage('月份名称不能为空', 'error');
+          renderApp();
+          return;
+        }
+        mo.label = clean;
+        saveState();
+        renderApp();
+        showToastMessage(`月份名称已更新为「${clean}」`, 'success');
+      });
+    }
+
+    function requestDeleteMonth(monthId) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      if (appState.months.length <= 1) {
+        showToastMessage('至少需要保留 1 个考核月份', 'error');
+        return;
+      }
+      const mo = appState.months.find((m) => m.id === monthId);
+      if (!mo) return;
+
+      openConfirmModal(
+        '删除月份确认',
+        `确定要删除月份「${mo.label}」及其全部 5 场盐场与发言记录吗？删除后不可恢复。`,
+        () => {
+          appState.months = appState.months.filter((m) => m.id !== monthId);
+          appState.members.forEach((m) => {
+            if (m.months && typeof m.months === 'object') {
+              delete m.months[monthId];
+            }
+          });
+          if (appState.currentMonthId === monthId) {
+            appState.currentMonthId = appState.months[appState.months.length - 1].id;
+          }
+          saveState();
+          renderApp();
+          showToastMessage(`已删除月份「${mo.label}」`, 'info');
+        }
+      );
+    }
+
+    /* =====================================================================
+       公开看榜模式 / 管理口令切换
+       ===================================================================== */
+
+    function switchToPublicMode() {
+      appState.isAdminMode = false;
+      saveState();
+      renderApp();
+      showToastMessage('已切换至公开看榜模式（全量只读）', 'info');
+    }
+
+    function requestSwitchToAdminMode() {
+      if (appState.isAdminMode) return;
+      document.getElementById('adminPasswordInput').value = '';
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('adminPasswordInput').focus();
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function verifyAdminPassword(event) {
+      event.preventDefault();
+      const inputVal = document.getElementById('adminPasswordInput').value;
+      if (inputVal === appState.adminPasswordHash) {
+        appState.isAdminMode = true;
+        saveState();
+        closeAuthModal();
+        renderApp();
+        showToastMessage('口令验证通过，已进入管理录分模式', 'success');
+      } else {
+        showToastMessage('管理口令错误，请重试', 'error');
+      }
+    }
+
+    function openPasswordModal() {
+      if (!appState.isAdminMode) {
+        showToastMessage('请先解锁管理录分模式', 'error');
+        return;
+      }
+      document.getElementById('newAdminPasswordInput').value = '';
+      const modal = document.getElementById('passwordModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('newAdminPasswordInput').focus();
+    }
+
+    function closePasswordModal() {
+      const modal = document.getElementById('passwordModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitNewPassword(event) {
+      event.preventDefault();
+      const nextPass = document.getElementById('newAdminPasswordInput').value.trim();
+      if (nextPass.length < 4) {
+        showToastMessage('管理口令至少需要 4 位', 'error');
+        return;
+      }
+      appState.adminPasswordHash = nextPass;
+      saveState();
+      closePasswordModal();
+      showToastMessage('管理口令已更新', 'success');
+    }
+
+    /* =====================================================================
+       零成本云端 / JSON 同步逻辑
+       ===================================================================== */
+
+    function openCloudModal() {
+      document.getElementById('cloudAutoPullCheckbox').checked = Boolean(appState.cloud.autoPull);
+      document.getElementById('cloudReadUrlInput').value = appState.cloud.readUrl || './data.json';
+      document.getElementById('cloudWriteUrlInput').value = appState.cloud.writeUrl || '';
+      document.getElementById('cloudWriteKeyInput').value = appState.cloud.writeKey || '';
+      const modal = document.getElementById('cloudModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      const modal = document.getElementById('cloudModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCloudSettings() {
+      appState.cloud.autoPull = document.getElementById('cloudAutoPullCheckbox').checked;
+      appState.cloud.readUrl = document.getElementById('cloudReadUrlInput').value.trim() || './data.json';
+      if (appState.isAdminMode) {
+        appState.cloud.writeUrl = document.getElementById('cloudWriteUrlInput').value.trim();
+        appState.cloud.writeKey = document.getElementById('cloudWriteKeyInput').value.trim();
+      }
+      saveState();
+      closeCloudModal();
+      renderApp();
+      showToastMessage('云端同步配置已保存', 'success');
+    }
+
+    function buildPublicDataPayload() {
+      return {
+        clubName: '咸鱼之王俱乐部',
+        assessmentCycle: '1个月',
+        matchesPerMonth: 5,
+        excludePantao: true,
+        updatedAt: new Date().toISOString(),
+        currentMonthId: appState.currentMonthId,
+        elimQuota: appState.elimQuota,
+        months: appState.months,
+        rules: appState.rules,
+        lineupOptions: buildMergedLineupOptions(appState.lineupOptions, appState.members),
+        members: appState.members
+      };
+    }
+
+    function applyImportedDataPayload(payload, sourceLabel) {
+      const src = payload?.record && typeof payload.record === 'object' ? payload.record : payload;
+      const rawMembers = Array.isArray(src) ? src : (Array.isArray(src?.members) ? src.members : null);
+
+      if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
+        throw new Error('数据中未包含有效成员列表');
+      }
+
+      const months = normalizeMonthsList(!Array.isArray(src) ? src?.months : null);
+      const monthIds = months.map((m) => m.id);
+      const normalizedMembers = rawMembers.map((m, i) => normalizeMember(m, i, monthIds));
+
+      appState.months = months;
+      appState.members = normalizedMembers;
+      appState.currentMonthId = (!Array.isArray(src) && monthIds.includes(src?.currentMonthId))
+        ? src.currentMonthId
+        : monthIds[monthIds.length - 1];
+      appState.rules = normalizeRules(!Array.isArray(src) ? src?.rules : null);
+      appState.lineupOptions = buildMergedLineupOptions(!Array.isArray(src) ? src?.lineupOptions : null, normalizedMembers);
+
+      const quotaCandidate = !Array.isArray(src) ? src?.elimQuota : undefined;
+      if (Number.isFinite(Number(quotaCandidate))) {
+        appState.elimQuota = Math.max(0, Math.min(50, Math.floor(Number(quotaCandidate))));
+      }
+
+      const nowTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      appState.cloud.lastSyncAt = `${sourceLabel} ${nowTime}`;
+      saveState();
+      renderApp();
+    }
+
+    async function pullFromCloud(isManual = false) {
+      const readUrl = (appState.cloud.readUrl || './data.json').trim();
+      if (!readUrl) {
+        if (isManual) showToastMessage('未配置读取 JSON 地址', 'error');
+        return;
+      }
+
+      try {
+        const sep = readUrl.includes('?') ? '&' : '?';
+        const targetUrl = `${readUrl}${sep}_t=${Date.now()}`;
+        const resp = await fetch(targetUrl, { cache: 'no-store' });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const json = await resp.json();
+        applyImportedDataPayload(json, 'JSON读取');
+        if (isManual) {
+          showToastMessage(`已从 ${readUrl} 拉取最新单月榜单数据`, 'success');
+        }
+      } catch (err) {
+        if (isManual) {
+          showToastMessage(`暂未获取到远程 ${readUrl}（本地使用或尚未放置 data.json 属正常情况）`, 'info');
+        }
+      }
+    }
+
+    async function quickPublishToCloud() {
+      if (!appState.isAdminMode) {
+        showToastMessage('请先切换至管理录分模式', 'error');
+        return;
+      }
+      const writeUrl = (appState.cloud.writeUrl || '').trim();
+      if (!writeUrl) {
+        openCloudModal();
+        showToastMessage('请先填写免费 JSON 写入 URL，或直接点击“导出 data.json”上传至仓库', 'info');
+        return;
+      }
+
+      try {
+        const headers = {
+          'Content-Type': 'application/json'
+        };
+        if (appState.cloud.writeKey) {
+          headers['X-Master-Key'] = appState.cloud.writeKey;
+          headers['Authorization'] = `Bearer ${appState.cloud.writeKey}`;
+        }
+
+        const resp = await fetch(writeUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(buildPublicDataPayload())
+        });
+        if (!resp.ok) {
+          throw new Error(`写入失败 HTTP ${resp.status}`);
+        }
+        const nowTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        appState.cloud.lastSyncAt = `已发布 ${nowTime}`;
+        saveState();
+        renderApp();
+        showToastMessage('已将最新单月榜单发布至云端，群友刷新即可查看', 'success');
+      } catch (err) {
+        console.error('发布到云端失败:', err);
+        showToastMessage(`云端发布失败：${err.message}（可改用“导出 data.json”零成本托管）`, 'error');
+      }
+    }
+
+    function exportDataJsonFile() {
+      const blob = new Blob([JSON.stringify(buildPublicDataPayload(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'data.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToastMessage('已导出 data.json，放入网页同级目录即可公开生效', 'success');
+    }
+
+    function importJSON(event) {
+      if (!appState.isAdminMode) {
+        event.target.value = '';
+        showToastMessage('请先解锁管理录分模式再导入 JSON', 'error');
+        return;
+      }
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || '{}'));
+          applyImportedDataPayload(parsed, '本地导入');
+          showToastMessage(`成功导入 ${appState.members.length} 位成员数据`, 'success');
+        } catch (err) {
+          console.error('导入 JSON 失败:', err);
+          showToastMessage('JSON 格式无效，导入失败', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =====================================================================
+       单月考核计分规则引擎（1个月周期 = 5场盐场 + 红粹 + 当月活跃）
+       ===================================================================== */
+
+    function calcRedScore(redCount, rules = appState.rules) {
+      const r = Number(redCount) || 0;
+      const tiers = Array.isArray(rules?.redTiers) && rules.redTiers.length > 0
+        ? [...rules.redTiers].sort((a, b) => b.minRed - a.minRed)
+        : createDefaultRules().redTiers;
+      for (const tier of tiers) {
+        if (r >= Number(tier.minRed)) {
+          return Number(tier.score) || 0;
+        }
+      }
+      return 0;
+    }
+
+    function calcRankToKdScore(rank, rules = appState.rules) {
+      if (!rank || rank < 1) return 0;
+      const tiers = Array.isArray(rules?.kdRankTiers)
+        ? [...rules.kdRankTiers].sort((a, b) => a.maxRank - b.maxRank)
+        : [];
+      for (const tier of tiers) {
+        if (rank <= Number(tier.maxRank)) {
+          return Number(tier.score) || 0;
+        }
+      }
+      const tailStart = Number(rules?.tailStartRank ?? 26);
+      const tailBase = Number(rules?.tailBaseScore ?? 50);
+      const tailStep = Number(rules?.tailStepPenalty ?? 5);
+      if (rank >= tailStart) {
+        return Math.max(0, tailBase - (rank - tailStart) * tailStep);
+      }
+      return 0;
+    }
+
+    function computeMonthMatchRanksAndScores(members, monthId, rules = appState.rules) {
+      const resultMap = new Map();
+      members.forEach((m) => {
+        const mRec = m.months?.[monthId] || createEmptyMonthRecord();
+        resultMap.set(
+          m.id,
+          [0, 1, 2, 3, 4].map((idx) => {
+            const cell = mRec.matches?.[idx] || { kd: null, reviveDone: '是' };
+            return {
+              kd: cell.kd,
+              rank: null,
+              score: null,
+              reviveDone: cell.reviveDone || '是'
+            };
+          })
+        );
+      });
+
+      for (let matchIdx = 0; matchIdx < 5; matchIdx++) {
+        const entries = [];
+        members.forEach((m) => {
+          const rec = resultMap.get(m.id)[matchIdx];
+          if (rec.reviveDone !== '请假' && rec.kd !== null && rec.kd !== undefined && !Number.isNaN(rec.kd)) {
+            entries.push({ memberId: m.id, kd: Number(rec.kd) });
+          }
+        });
+        if (entries.length === 0) continue;
+
+        entries.sort((a, b) => b.kd - a.kd);
+        let currentRank = 1;
+        for (let i = 0; i < entries.length; i++) {
+          if (i > 0 && entries[i].kd < entries[i - 1].kd) {
+            currentRank = i + 1;
+          }
+          const score = calcRankToKdScore(currentRank, rules);
+          const target = resultMap.get(entries[i].memberId)[matchIdx];
+          target.rank = currentRank;
+          target.score = score;
+        }
+      }
+
+      return resultMap;
+    }
+
+    function computeMonthlyAssessment(monthId) {
+      const members = appState.members;
+      const rules = normalizeRules(appState.rules);
+      const matchMap = computeMonthMatchRanksAndScores(members, monthId, rules);
+
+      const wRed = Number(rules.weights.red) || 0;
+      const wKd = Number(rules.weights.kd) || 0;
+      const wActive = Number(rules.weights.active) || 0;
+      const wSum = wRed + wKd + wActive;
+      const normRed = wSum > 0 ? wRed / wSum : 0.5;
+      const normKd = wSum > 0 ? wKd / wSum : 0.3;
+      const normActive = wSum > 0 ? wActive / wSum : 0.2;
+
+      const mRev = rules.monthReviveScores || createDefaultRules().monthReviveScores;
+      const chatThreshold = Number(rules.chatThreshold ?? 10);
+      const chatPassScore = Number(rules.chatPassScore ?? 50);
+
+      const rows = members.map((m, idx) => {
+        const monthRec = m.months?.[monthId] || createEmptyMonthRecord();
+        const matchList = matchMap.get(m.id) || [];
+
+        const redScore = calcRedScore(m.red, rules);
+
+        const validScores = matchList
+          .filter((item) => item.score !== null && item.score !== undefined)
+          .map((item) => item.score);
+        const recordedCount = validScores.length;
+        const baseKdAvg = recordedCount > 0
+          ? validScores.reduce((acc, v) => acc + v, 0) / recordedCount
+          : 0;
+
+        const bonus = Number(monthRec.bonus) || 0;
+        const finalKdScore = Number(Math.max(0, Math.min(100, baseKdAvg + bonus)).toFixed(1));
+
+        const missedReviveCount = matchList.filter((item) => item.reviveDone === '否').length;
+        let reviveScore = mRev.m3Plus;
+        if (missedReviveCount === 0) reviveScore = mRev.m0;
+        else if (missedReviveCount === 1) reviveScore = mRev.m1;
+        else if (missedReviveCount === 2) reviveScore = mRev.m2;
+
+        const chats = Number(monthRec.chats) || 0;
+        const chatScore = chats >= chatThreshold ? chatPassScore : 0;
+        const activeScore = Number((reviveScore + chatScore).toFixed(1));
+
+        const totalScore = Number(
+          (redScore * normRed + finalKdScore * normKd + activeScore * normActive).toFixed(1)
+        );
+
+        return {
+          originalIndex: idx,
+          member: m,
+          redScore,
+          recordedCount,
+          avgKdScore: recordedCount > 0 ? Number(baseKdAvg.toFixed(1)) : null,
+          bonus,
+          finalKdScore,
+          missedReviveCount,
+          reviveScore,
+          chats,
+          chatScore,
+          activeScore,
+          totalScore,
+          rank: 0,
+          isElimWarning: false
+        };
+      });
+
+      const sortedForRank = [...rows].sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        if (b.member.red !== a.member.red) return b.member.red - a.member.red;
+        return a.originalIndex - b.originalIndex;
+      });
+
+      let currentRank = 1;
+      for (let i = 0; i < sortedForRank.length; i++) {
+        if (i > 0 && sortedForRank[i].totalScore < sortedForRank[i - 1].totalScore) {
+          currentRank = i + 1;
+        }
+        sortedForRank[i].rank = currentRank;
+      }
+
+      const quota = Math.max(0, Math.min(rows.length, Number(appState.elimQuota) || 0));
+      if (quota > 0) {
+        const eligibleAsc = [...rows]
+          .filter((r) => r.member.status === '正常考核')
+          .sort((a, b) => {
+            if (a.totalScore !== b.totalScore) return a.totalScore - b.totalScore;
+            if (a.member.red !== b.member.red) return a.member.red - b.member.red;
+            return b.originalIndex - a.originalIndex;
+          });
+        const warningIds = new Set(eligibleAsc.slice(0, quota).map((r) => r.member.id));
+        rows.forEach((r) => {
+          r.isElimWarning = warningIds.has(r.member.id);
+        });
+      }
+
+      return { rows, matchMap, wRed, wKd, wActive, wSum };
+    }
+
+    /* =====================================================================
+       数据修改函数（严格受管理模式保护）
+       ===================================================================== */
+
+    function guardAdminWrite(actionFn) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      actionFn();
+    }
+
+    function switchTab(tabName) {
+      if (!['cycle', 'matches', 'rules'].includes(tabName)) return;
+      appState.activeTab = tabName;
+      saveState();
+      renderApp();
+    }
+
+    function toggleMobileLayoutMode() {
+      appState.mobileCardMode = !appState.mobileCardMode;
+      saveState();
+      renderApp();
+    }
+
+    function updateElimQuota(val) {
+      guardAdminWrite(() => {
+        appState.elimQuota = Math.max(0, Math.min(50, parseInt(val, 10) || 0));
+        saveState();
+        renderApp();
+      });
+    }
+
+    function updateMemberRed(memberId, value) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        const parsed = parseInt(value, 10);
+        m.red = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(300, parsed));
+        saveState();
+        renderApp();
+      });
+    }
+
+    function updateMemberStatus(memberId, value) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (['正常考核', '新人保护', '已请假免考'].includes(value)) {
+          m.status = value;
+          saveState();
+          renderApp();
+        }
+      });
+    }
+
+    function updateMonthBonus(memberId, monthId, value) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (!m.months[monthId]) m.months[monthId] = createEmptyMonthRecord();
+        if (value === '' || value === '-') {
+          m.months[monthId].bonus = 0;
+        } else {
+          const parsed = Number(value);
+          if (!Number.isNaN(parsed)) {
+            m.months[monthId].bonus = Math.max(-50, Math.min(50, parsed));
+          }
+        }
+        saveState();
+        renderApp();
+      });
+    }
+
+    function updateMatchKd(memberId, monthId, matchIdx, rawValue) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (!m.months[monthId]) m.months[monthId] = createEmptyMonthRecord();
+        const target = m.months[monthId].matches[matchIdx];
+        if (!target) return;
+
+        const trimmed = String(rawValue ?? '').trim();
+        if (trimmed === '') {
+          target.kd = null;
+        } else {
+          const parsed = Number(trimmed);
+          if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
+            target.kd = Math.max(0, Number(parsed.toFixed(2)));
+          }
+        }
+        saveState();
+        renderApp();
+      });
+    }
+
+    function updateMatchRevive(memberId, monthId, matchIdx, value) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (!m.months[monthId]) m.months[monthId] = createEmptyMonthRecord();
+        const target = m.months[monthId].matches[matchIdx];
+        if (!target) return;
+        if (['是', '否', '请假'].includes(value)) {
+          target.reviveDone = value;
+          saveState();
+          renderApp();
+        }
+      });
+    }
+
+    function updateMonthChats(memberId, monthId, value) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (!m.months[monthId]) m.months[monthId] = createEmptyMonthRecord();
+        const parsed = parseInt(value, 10);
+        m.months[monthId].chats = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(9999, parsed));
+        saveState();
+        renderApp();
+      });
+    }
+
+    /* =====================================================================
+       后台规则可视化编辑保存与重置
+       ===================================================================== */
+
+    function saveRulesFromPanel() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+
+      try {
+        const wRed = Number(document.getElementById('ruleWeightRed').value);
+        const wKd = Number(document.getElementById('ruleWeightKd').value);
+        const wActive = Number(document.getElementById('ruleWeightActive').value);
+
+        const redTiers = [...document.querySelectorAll('.rule-red-tier')].map((row) => ({
+          minRed: Math.max(0, Math.floor(Number(row.querySelector('.rt-min').value) || 0)),
+          score: Math.max(0, Math.min(200, Number(row.querySelector('.rt-score').value) || 0))
+        }));
+
+        const kdRankTiers = [...document.querySelectorAll('.rule-kd-tier')].map((row) => ({
+          maxRank: Math.max(1, Math.floor(Number(row.querySelector('.kt-rank').value) || 1)),
+          score: Math.max(0, Math.min(200, Number(row.querySelector('.kt-score').value) || 0))
+        }));
+
+        const nextRules = normalizeRules({
+          weights: { red: wRed, kd: wKd, active: wActive },
+          redTiers,
+          kdRankTiers,
+          tailStartRank: Number(document.getElementById('ruleTailStart').value),
+          tailBaseScore: Number(document.getElementById('ruleTailBase').value),
+          tailStepPenalty: Number(document.getElementById('ruleTailStep').value),
+          monthReviveScores: {
+            m0: Number(document.getElementById('ruleMRev0').value),
+            m1: Number(document.getElementById('ruleMRev1').value),
+            m2: Number(document.getElementById('ruleMRev2').value),
+            m3Plus: Number(document.getElementById('ruleMRev3').value)
+          },
+          chatThreshold: Number(document.getElementById('ruleChatThreshold').value),
+          chatPassScore: Number(document.getElementById('ruleChatScore').value)
+        });
+
+        appState.rules = nextRules;
+        saveState();
+        renderApp();
+        const sumW = nextRules.weights.red + nextRules.weights.kd + nextRules.weights.active;
+        if (sumW !== 100) {
+          showToastMessage(`评分规则已保存（当前权重合计 ${sumW}，系统已按比例自动折算）`, 'info');
+        } else {
+          showToastMessage('单月评分规则与权重比例已保存并实时生效', 'success');
+        }
+      } catch (err) {
+        console.error('保存规则失败:', err);
+        showToastMessage('规则参数填写有误，请检查数字', 'error');
+      }
+    }
+
+    function addRedTierRowInPanel() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      saveRulesFromPanelQuietly();
+      appState.rules.redTiers.push({ minRed: 40, score: 30 });
+      renderApp();
+    }
+
+    function removeRedTierRowInPanel(index) {
+      if (!appState.isAdminMode) return;
+      saveRulesFromPanelQuietly();
+      if (appState.rules.redTiers.length <= 1) {
+        showToastMessage('至少保留 1 档红粹规则', 'error');
+        return;
+      }
+      appState.rules.redTiers.splice(index, 1);
+      renderApp();
+    }
+
+    function addKdTierRowInPanel() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      saveRulesFromPanelQuietly();
+      appState.rules.kdRankTiers.push({ maxRank: 25, score: 55 });
+      renderApp();
+    }
+
+    function removeKdTierRowInPanel(index) {
+      if (!appState.isAdminMode) return;
+      saveRulesFromPanelQuietly();
+      if (appState.rules.kdRankTiers.length <= 1) {
+        showToastMessage('至少保留 1 档 KD 名次规则', 'error');
+        return;
+      }
+      appState.rules.kdRankTiers.splice(index, 1);
+      renderApp();
+    }
+
+    function saveRulesFromPanelQuietly() {
+      const redEl = document.getElementById('ruleWeightRed');
+      if (!redEl) return;
+      appState.rules = normalizeRules({
+        weights: {
+          red: Number(document.getElementById('ruleWeightRed').value),
+          kd: Number(document.getElementById('ruleWeightKd').value),
+          active: Number(document.getElementById('ruleWeightActive').value)
+        },
+        redTiers: [...document.querySelectorAll('.rule-red-tier')].map((row) => ({
+          minRed: Number(row.querySelector('.rt-min').value),
+          score: Number(row.querySelector('.rt-score').value)
+        })),
+        kdRankTiers: [...document.querySelectorAll('.rule-kd-tier')].map((row) => ({
+          maxRank: Number(row.querySelector('.kt-rank').value),
+          score: Number(row.querySelector('.kt-score').value)
+        })),
+        tailStartRank: Number(document.getElementById('ruleTailStart').value),
+        tailBaseScore: Number(document.getElementById('ruleTailBase').value),
+        tailStepPenalty: Number(document.getElementById('ruleTailStep').value),
+        monthReviveScores: {
+          m0: Number(document.getElementById('ruleMRev0').value),
+          m1: Number(document.getElementById('ruleMRev1').value),
+          m2: Number(document.getElementById('ruleMRev2').value),
+          m3Plus: Number(document.getElementById('ruleMRev3').value)
+        },
+        chatThreshold: Number(document.getElementById('ruleChatThreshold').value),
+        chatPassScore: Number(document.getElementById('ruleChatScore').value)
+      });
+    }
+
+    function resetRulesToDefault() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      openConfirmModal(
+        '恢复默认评分规则',
+        '将权重（50/30/20）、红粹分档、KD名次梯队、单月复活与发言细则恢复为默认标准，确定执行？',
+        () => {
+          appState.rules = createDefaultRules();
+          saveState();
+          renderApp();
+          showToastMessage('已恢复默认评分规则', 'success');
+        }
+      );
+    }
+
+    /* =====================================================================
+       成员新增 / 编辑 / 删除 / 重置
+       ===================================================================== */
+
+    function openAddMemberModal() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      const activeMo = getActiveMonth();
+      document.getElementById('memberModalTitle').textContent = '新增俱乐部成员';
+      document.getElementById('editMemberId').value = '';
+      document.getElementById('memberName').value = '';
+      document.getElementById('memberGameId').value = '';
+      populateModalLineupSelect('', false);
+      document.getElementById('memberRed').value = '50';
+      document.getElementById('memberStatus').value = '正常考核';
+      document.getElementById('memberBonusLabel').textContent = `${activeMo?.label || '当月'}功能加分`;
+      document.getElementById('memberBonus').value = '0';
+      const modal = document.getElementById('memberModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('memberName').focus();
+    }
+
+    function openEditMemberModal(memberId, focusCustomLineup = false) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      const m = appState.members.find((item) => item.id === memberId);
+      if (!m) return;
+      const activeMo = getActiveMonth();
+      const monthRec = m.months?.[activeMo?.id] || createEmptyMonthRecord();
+      document.getElementById('memberModalTitle').textContent = `编辑成员 · ${m.name}`;
+      document.getElementById('editMemberId').value = m.id;
+      document.getElementById('memberName').value = m.name;
+      document.getElementById('memberGameId').value = m.gameId;
+      populateModalLineupSelect(m.lineup || '', focusCustomLineup);
+      document.getElementById('memberRed').value = m.red;
+      document.getElementById('memberStatus').value = m.status;
+      document.getElementById('memberBonusLabel').textContent = `${activeMo?.label || '当月'}功能加分`;
+      document.getElementById('memberBonus').value = monthRec.bonus ?? 0;
+      const modal = document.getElementById('memberModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (!focusCustomLineup) {
+        document.getElementById('memberName').focus();
+      }
+    }
+
+    function closeMemberModal() {
+      const modal = document.getElementById('memberModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitMemberForm(event) {
+      event.preventDefault();
+      if (!appState.isAdminMode) return;
+      const editId = document.getElementById('editMemberId').value.trim();
+      const name = document.getElementById('memberName').value.trim();
+      const gameId = document.getElementById('memberGameId').value.trim();
+      const lineup = resolveModalLineupValue();
+      const red = Math.max(0, Math.floor(Number(document.getElementById('memberRed').value) || 0));
+      const status = document.getElementById('memberStatus').value;
+      const bonus = Math.max(-50, Math.min(50, Number(document.getElementById('memberBonus').value) || 0));
+
+      if (!name) {
+        showToastMessage('请输入成员昵称', 'error');
+        return;
+      }
+
+      if (lineup) {
+        ensureLineupInOptions(lineup);
+      }
+
+      const monthIds = appState.months.map((m) => m.id);
+      const activeMoId = getActiveMonth()?.id || monthIds[0];
+
+      if (editId) {
+        const target = appState.members.find((item) => item.id === editId);
+        if (target) {
+          target.name = name;
+          target.gameId = gameId;
+          target.lineup = lineup;
+          target.red = red;
+          target.status = status;
+          if (!target.months[activeMoId]) target.months[activeMoId] = createEmptyMonthRecord();
+          target.months[activeMoId].bonus = bonus;
+          saveState();
+          closeMemberModal();
+          renderApp();
+          showToastMessage(`已更新成员「${name}」`, 'success');
+        }
+      } else {
+        const newMember = normalizeMember({
+          id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          gameId,
+          lineup,
+          red,
+          status,
+          months: {
+            [activeMoId]: {
+              ...createEmptyMonthRecord(),
+              bonus
+            }
+          }
+        }, appState.members.length, monthIds);
+        appState.members.push(newMember);
+        saveState();
+        closeMemberModal();
+        renderApp();
+        showToastMessage(`已新增成员「${name}」`, 'success');
+      }
+    }
+
+    function requestDeleteMember(memberId) {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      const m = appState.members.find((item) => item.id === memberId);
+      if (!m) return;
+      openConfirmModal(
+        '删除成员确认',
+        `确定要移除成员「${m.name}」（ID: ${m.gameId || '无'}）吗？`,
+        () => {
+          appState.members = appState.members.filter((item) => item.id !== memberId);
+          saveState();
+          renderApp();
+          showToastMessage(`已移除成员「${m.name}」`, 'info');
+        }
+      );
+    }
+
+    function requestFactoryReset() {
+      if (!appState.isAdminMode) {
+        requestSwitchToAdminMode();
+        return;
+      }
+      openConfirmModal(
+        '恢复出厂默认数据',
+        '将恢复内置 30 位初始成员与默认单月考核期（保留当前管理口令与云端配置），确定执行？',
+        () => {
+          const keepPass = appState.adminPasswordHash;
+          const keepCloud = { ...appState.cloud, lastSyncAt: '' };
+          appState = createDefaultState();
+          appState.isAdminMode = true;
+          appState.adminPasswordHash = keepPass;
+          appState.cloud = keepCloud;
+          saveState();
+          renderApp();
+          showToastMessage('已恢复出厂默认数据', 'success');
+        }
+      );
+    }
+
+    /* =====================================================================
+       导出 CSV 与群内单月榜单文案复制
+       ===================================================================== */
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function exportCSV() {
+      const activeMo = getActiveMonth();
+      const { rows, matchMap } = computeMonthlyAssessment(activeMo.id);
+
+      const headers = [
+        '考核月份', '当月排名', '昵称', '游戏ID', '阵容', '状态', '淘汰预警',
+        '红粹数', '红粹得分', '5场均KD分', '当月加分', '当月KD最终分',
+        '未满6次复活场次', '复活得分', '当月发言数', '发言得分', '当月活跃分', '当月综合总分'
+      ];
+      for (let i = 0; i < 5; i++) {
+        headers.push(`第${i + 1}场KD`, `第${i + 1}场排名`, `第${i + 1}场得分`, `第${i + 1}场6次复活`);
+      }
+
+      const lines = [headers.map(escapeCsvCell).join(',')];
+      rows.forEach((r) => {
+        const mList = matchMap.get(r.member.id) || [];
+        const matchCells = [];
+        for (let i = 0; i < 5; i++) {
+          const mt = mList[i] || {};
+          matchCells.push(mt.kd ?? '', mt.rank ?? '', mt.score ?? '', mt.reviveDone ?? '是');
+        }
+
+        lines.push([
+          activeMo.label,
+          r.rank,
+          r.member.name,
+          r.member.gameId,
+          r.member.lineup || '',
+          r.member.status,
+          r.isElimWarning ? '预警' : '',
+          r.member.red,
+          r.redScore,
+          r.avgKdScore ?? '',
+          r.bonus,
+          r.finalKdScore,
+          r.missedReviveCount,
+          r.reviveScore,
+          r.chats,
+          r.chatScore,
+          r.activeScore,
+          r.totalScore.toFixed(1),
+          ...matchCells
+        ].map(escapeCsvCell).join(','));
+      });
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `咸鱼之王俱乐部_${activeMo.label}_单月考核.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToastMessage(`已导出 ${activeMo.label} 单月考核 CSV`, 'success');
+    }
+
+    function openCopyModal() {
+      const defaultMode = appState.activeTab === 'matches' ? 'detail' : 'month';
+      setCopyMode(defaultMode);
+      const modal = document.getElementById('copyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCopyModal() {
+      const modal = document.getElementById('copyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setCopyMode(mode) {
+      appState.copyMode = mode === 'detail' ? 'detail' : 'month';
+      const mBtn = document.getElementById('copyModeMonth');
+      const dBtn = document.getElementById('copyModeDetail');
+      if (mBtn) {
+        mBtn.className = appState.copyMode === 'month'
+          ? 'px-3 py-1.5 rounded-lg font-semibold bg-amber-500 text-slate-950'
+          : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      }
+      if (dBtn) {
+        dBtn.className = appState.copyMode === 'detail'
+          ? 'px-3 py-1.5 rounded-lg font-semibold bg-sky-500 text-slate-950'
+          : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      }
+      document.getElementById('copyTextArea').value = buildGroupAnnouncementText(appState.copyMode);
+    }
+
+    function buildGroupAnnouncementText(mode) {
+      const activeMo = getActiveMonth();
+      const { rows, matchMap } = computeMonthlyAssessment(activeMo.id);
+      const sortedDesc = [...rows].sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        if (b.member.red !== a.member.red) return b.member.red - a.member.red;
+        return a.originalIndex - b.originalIndex;
+      });
+
+      if (mode === 'detail') {
+        const lines = [
+          `【咸鱼之王俱乐部 · ${activeMo.label} 5场盐场明细战报】`,
+          `说明：单月考核周期（5场盐场，不含蟠桃）；群发言≥${appState.rules.chatThreshold}条得${appState.rules.chatPassScore}分`,
+          `--------------------------------`
+        ];
+        sortedDesc.forEach((r, idx) => {
+          const matches = matchMap.get(r.member.id) || [];
+          const kdBrief = matches
+            .map((mt, i) => `S${i + 1}:${mt.reviveDone === '请假' ? '假' : (mt.kd !== null ? mt.kd.toFixed(2) : '-')}`)
+            .join(' ');
+          const avgText = r.avgKdScore !== null ? `${r.avgKdScore.toFixed(1)}分` : '未录';
+          lines.push(
+            `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜均KD:${avgText}｜未满复活:${r.missedReviveCount}场｜发言:${r.chats}条(+${r.chatScore})`
+          );
+          lines.push(`   5场KD: ${kdBrief}`);
+        });
+        return lines.join('\n');
+      }
+
+      const lines = [
+        `【咸鱼之王俱乐部 · ${activeMo.label} 单月考核榜单】`,
+        `权重：红粹${appState.rules.weights.red}% + 盐场KD${appState.rules.weights.kd}% + 活跃${appState.rules.weights.active}%（5场盐场，不含蟠桃）`,
+        `--------------------------------`
+      ];
+
+      sortedDesc.forEach((r, idx) => {
+        const statusTag = r.member.status !== '正常考核' ? ` [${r.member.status}]` : '';
+        const warnTag = r.isElimWarning ? ' ⚠️淘汰预警' : '';
+        lines.push(
+          `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜总分:${r.totalScore.toFixed(1)}｜红粹:${r.redScore}｜KD:${r.finalKdScore.toFixed(1)}｜活跃:${r.activeScore}${statusTag}${warnTag}`
+        );
+      });
+
+      const warnList = sortedDesc.filter((r) => r.isElimWarning);
+      if (warnList.length > 0) {
+        lines.push(`--------------------------------`);
+        lines.push(`⚠️ ${activeMo.label}末位淘汰预警（共${warnList.length}名，新人保护/请假免考豁免）：`);
+        warnList.forEach((w) => {
+          lines.push(`- ${w.member.name}（ID:${w.member.gameId || '-'}，${w.member.red}红，总分 ${w.totalScore.toFixed(1)}）`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    function executeCopyText() {
+      const textarea = document.getElementById('copyTextArea');
+      if (!textarea) return;
+      textarea.focus();
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+      if (copied) {
+        showToastMessage('已复制群内单月榜单文案', 'success');
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textarea.value)
+          .then(() => showToastMessage('已复制群内单月榜单文案', 'success'))
+          .catch(() => showToastMessage('请手动全选文本框复制', 'info'));
+      } else {
+        showToastMessage('请手动全选文本框复制', 'info');
+      }
+    }
+
+    /* =====================================================================
+       渲染引擎（1个月考核周期总榜 + 5场盐场独立明细 + 规则配置与说明）
+       ===================================================================== */
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function countMonthRecordedMatches(monthId) {
+      return [0, 1, 2, 3, 4].filter((idx) =>
+        appState.members.some((m) => {
+          const cell = m.months?.[monthId]?.matches?.[idx];
+          return cell && cell.kd !== null && cell.kd !== undefined;
+        })
+      ).length;
+    }
+
+    function renderDynamicTabsBar() {
+      const bar = document.getElementById('dynamicTabsBar');
+      if (!bar) return;
+
+      const activeMo = getActiveMonth();
+      const recCount = activeMo ? countMonthRecordedMatches(activeMo.id) : 0;
+
+      const makeBtnClass = (isActive) => isActive
+        ? 'shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-gradient-to-r from-sky-500 to-sky-400 text-slate-950 shadow-md flex items-center gap-1.5'
+        : 'shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5';
+
+      bar.innerHTML = `
+        <button type="button" onclick="switchTab('cycle')" class="${makeBtnClass(appState.activeTab === 'cycle')}">
+          <span>${escapeHtml(activeMo?.label || '当月')}考核总榜</span>
+        </button>
+        <button type="button" onclick="switchTab('matches')" class="${makeBtnClass(appState.activeTab === 'matches')}">
+          <span>5场盐场明细</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded ${appState.activeTab === 'matches' ? 'bg-slate-950/25 text-slate-950 font-extrabold' : 'bg-slate-800 text-slate-300'}">${recCount}/5</span>
+        </button>
+        <button type="button" onclick="switchTab('rules')" class="${makeBtnClass(appState.activeTab === 'rules')}">
+          <span>规则与权重</span>
+        </button>
+      `;
+    }
+
+    function renderMonthManageBar() {
+      const bar = document.getElementById('monthManageBar');
+      if (!bar) return;
+
+      const isAdmin = appState.isAdminMode;
+      const activeMo = getActiveMonth();
+
+      const monthSwitcherHtml = `
+        <div class="flex flex-wrap items-center gap-2 text-slate-300">
+          <span class="font-semibold text-sky-300">当期考核月份（1个月一期）：</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${appState.months.map((mo) => {
+              const selected = mo.id === activeMo?.id;
+              return `
+                <button type="button" onclick="selectAssessmentMonth('${mo.id}')" class="px-3 py-1 rounded-lg text-xs font-bold transition border ${selected
+                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/70'
+                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-600'}">
+                  ${escapeHtml(mo.label)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      let adminMonthControls = '';
+      if (isAdmin && activeMo) {
+        adminMonthControls = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-slate-400">当期月名：</span>
+            <input type="text" value="${escapeHtml(activeMo.label)}" onchange="renameMonthLabel('${activeMo.id}', this.value)" class="w-28 px-2 py-1 rounded-lg bg-slate-950 border border-sky-700/70 text-xs font-bold text-sky-200 focus:outline-none focus:border-sky-400" />
+            <button type="button" onclick="addNextMonthRecord(true)" class="px-2.5 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 text-sky-200 border border-sky-700/60 font-semibold">
+              + 顺延下一月（${escapeHtml(suggestNextMonthLabel(appState.months))}）
+            </button>
+            ${appState.months.length > 1 ? `
+              <button type="button" onclick="requestDeleteMonth('${activeMo.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-medium">
+                删除当期月
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      bar.innerHTML = `${monthSwitcherHtml}${adminMonthControls}`;
+    }
+
+    function renderApp() {
+      const isAdmin = appState.isAdminMode;
+      const activeMo = getActiveMonth();
+      const { rows, matchMap, wRed, wKd, wActive } = computeMonthlyAssessment(activeMo.id);
+
+      const modeBadge = document.getElementById('modeStatusBadge');
+      const btnPublic = document.getElementById('btnPublicMode');
+      const btnAdmin = document.getElementById('btnAdminMode');
+      const adminActions = document.getElementById('adminOnlyActions');
+      const quickPublishBtn = document.getElementById('quickPublishBtn');
+      const saveInd = document.getElementById('saveIndicator');
+
+      if (isAdmin) {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-950/90 text-amber-300 border border-amber-600/70';
+        modeBadge.textContent = '管理录分模式（已解锁编辑）';
+        btnPublic.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
+        btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-500 text-slate-950';
+        adminActions.classList.remove('hidden');
+        adminActions.classList.add('flex');
+        quickPublishBtn.classList.remove('hidden');
+      } else {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60';
+        modeBadge.textContent = '公开看榜模式（全量只读）';
+        btnPublic.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-sky-500 text-slate-950';
+        btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
+        adminActions.classList.add('hidden');
+        adminActions.classList.remove('flex');
+        quickPublishBtn.classList.add('hidden');
+      }
+
+      if (saveInd) {
+        saveInd.textContent = appState.cloud.lastSyncAt ? `同步: ${appState.cloud.lastSyncAt}` : '本地缓存就绪';
+      }
+
+      renderDynamicTabsBar();
+
+      const elimSelect = document.getElementById('elimQuotaSelect');
+      elimSelect.value = String(appState.elimQuota);
+      elimSelect.disabled = !isAdmin;
+
+      renderSummaryCards(rows, activeMo);
+      renderViewHintBar(activeMo, wRed, wKd, wActive);
+      renderMonthManageBar();
+
+      const tableWrapper = document.getElementById('tableWrapper');
+      const mobileWrapper = document.getElementById('mobileCardsWrapper');
+      const rulesWrapper = document.getElementById('rulesPanelWrapper');
+      const listControls = document.getElementById('listControls');
+
+      if (appState.activeTab === 'rules') {
+        listControls.classList.add('hidden');
+        tableWrapper.classList.add('hidden');
+        mobileWrapper.classList.add('hidden');
+        rulesWrapper.classList.remove('hidden');
+        renderRulesPanel(rulesWrapper, isAdmin);
+        return;
+      }
+
+      listControls.classList.remove('hidden');
+      rulesWrapper.classList.add('hidden');
+
+      const keyword = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilter')?.value || 'all';
+
+      const filteredRows = rows.filter((r) => {
+        const matchesKeyword = !keyword ||
+          r.member.name.toLowerCase().includes(keyword) ||
+          r.member.gameId.toLowerCase().includes(keyword) ||
+          (r.member.lineup || '').toLowerCase().includes(keyword);
+        if (!matchesKeyword) return false;
+        if (statusFilter === 'all') return true;
+        if (statusFilter === 'warning') return r.isElimWarning;
+        return r.member.status === statusFilter;
+      });
+
+      const layoutBtn = document.getElementById('layoutToggleBtn');
+      if (layoutBtn) {
+        layoutBtn.textContent = appState.mobileCardMode ? '切宽表视图' : '切卡片视图';
+      }
+
+      if (appState.mobileCardMode) {
+        tableWrapper.className = 'hidden md:block overflow-x-auto';
+        mobileWrapper.className = 'md:hidden p-3 space-y-3';
+        renderMobileCards(mobileWrapper, filteredRows, activeMo, matchMap, isAdmin);
+      } else {
+        tableWrapper.className = 'block overflow-x-auto';
+        mobileWrapper.className = 'hidden';
+      }
+
+      if (appState.activeTab === 'cycle') {
+        renderMonthlyCycleTable(tableWrapper, filteredRows, activeMo, isAdmin);
+      } else {
+        renderMonthMatchesTable(tableWrapper, filteredRows, activeMo, matchMap, isAdmin);
+      }
+    }
+
+    function renderSummaryCards(rows, activeMo) {
+      const container = document.getElementById('summaryCards');
+      if (!container) return;
+
+      const totalCount = rows.length;
+      const activeAssessCount = rows.filter((r) => r.member.status === '正常考核').length;
+      const avgRed = totalCount > 0
+        ? (rows.reduce((sum, r) => sum + (Number(r.member.red) || 0), 0) / totalCount).toFixed(1)
+        : '0.0';
+
+      const recCount = countMonthRecordedMatches(activeMo.id);
+      const warningCount = rows.filter((r) => r.isElimWarning).length;
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-700/70 p-4 shadow-lg flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-slate-400">全团成员 / 正常考核</div>
+            <div class="text-2xl font-extrabold text-white mt-1">${totalCount} <span class="text-sm font-semibold text-slate-400">/ ${activeAssessCount} 人</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">支持随时增删成员、改红粹与阵容</div>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-300 font-bold text-sm">团员</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-700/70 p-4 shadow-lg flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-slate-400">全团平均红粹</div>
+            <div class="text-2xl font-extrabold text-amber-300 mt-1">${avgRed} <span class="text-sm font-semibold text-amber-500/80">红</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">红粹分档与权重可在“规则与权重”修改</div>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-950/70 border border-amber-700/50 flex items-center justify-center text-amber-300 font-bold text-sm">红粹</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-700/70 p-4 shadow-lg flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-slate-400">${escapeHtml(activeMo.label)}盐场进度（共${appState.months.length}月档）</div>
+            <div class="text-2xl font-extrabold text-emerald-300 mt-1">${recCount} <span class="text-sm font-semibold text-slate-400">/ 5 场</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">单月独立统计5场盐场（不含蟠桃）</div>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-950/60 border border-emerald-700/50 flex items-center justify-center text-emerald-300 font-bold text-sm">盐场</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/90 border ${warningCount > 0 ? 'border-rose-700/70' : 'border-slate-700/70'} p-4 shadow-lg flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-slate-400">${escapeHtml(activeMo.label)}末位预警人数</div>
+            <div class="text-2xl font-extrabold ${warningCount > 0 ? 'text-rose-400' : 'text-slate-200'} mt-1">${warningCount} <span class="text-sm font-semibold text-slate-400">人（末位${appState.elimQuota}名）</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">新人保护 / 已请假免考自动豁免</div>
+          </div>
+          <div class="w-11 h-11 rounded-xl ${warningCount > 0 ? 'bg-rose-950/80 border-rose-700/60 text-rose-300' : 'bg-slate-800 border-slate-700 text-slate-400'} border flex items-center justify-center font-bold text-sm">预警</div>
+        </div>
+      `;
+    }
+
+    function renderViewHintBar(activeMo, wRed, wKd, wActive) {
+      const hint = document.getElementById('viewHintBar');
+      if (!hint) return;
+      const recCount = countMonthRecordedMatches(activeMo.id);
+      const weightDesc = `红粹 ${wRed} · KD ${wKd} · 活跃 ${wActive}`;
+
+      if (appState.activeTab === 'cycle') {
+        hint.innerHTML = `
+          <span>当前为<strong class="text-sky-300">${escapeHtml(activeMo.label)}单月考核总榜</strong> · 权重配置：<strong>${weightDesc}</strong>。</span>
+          <span>1个月独立一期，按当月 5 场盐场均KD得分、复活与群发言（≥${appState.rules.chatThreshold}条得+${appState.rules.chatPassScore}分）结算。</span>
+        `;
+      } else if (appState.activeTab === 'matches') {
+        hint.innerHTML = `
+          <span>当前为<strong class="text-sky-300">${escapeHtml(activeMo.label)} · 5场盐场独立明细</strong>（已录 <strong>${recCount}/5</strong> 场，不含蟠桃）。</span>
+          <span>每场填入 KD 数值后自动算单场排名与得分；6次免费复活选“否”计入未满，“请假”免计。</span>
+        `;
+      } else {
+        hint.innerHTML = `
+          <span>当前为<strong class="text-sky-300">评分规则与权重配置</strong>：管理模式下可直接修改权重比例、红粹分档、KD名次梯队与单月复活/发言规则。</span>
+          <span>修改后自动保存至本地与导出的 <code class="text-sky-300">data.json</code>。</span>
+        `;
+      }
+    }
+
+    function renderMonthlyCycleTable(wrapper, filteredRows, activeMo, isAdmin) {
+      if (filteredRows.length === 0) {
+        wrapper.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">没有匹配的成员记录。</div>`;
+        return;
+      }
+
+      const bodyHtml = filteredRows.map((r) => {
+        const m = r.member;
+        const rowClass = r.isElimWarning
+          ? 'danger-row bg-rose-950/35 hover:bg-rose-900/30 transition'
+          : 'hover:bg-slate-800/45 transition';
+
+        const statusBadge = m.status === '新人保护'
+          ? '<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-950 text-sky-300 border border-sky-700/60">新人保护</span>'
+          : m.status === '已请假免考'
+            ? '<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-600/60">请假免考</span>'
+            : '';
+
+        const warnBadge = r.isElimWarning
+          ? '<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-900/90 text-rose-200 border border-rose-600/70">淘汰预警</span>'
+          : '';
+
+        const scoreColor = r.isElimWarning
+          ? 'text-rose-400'
+          : r.totalScore >= 85
+            ? 'text-emerald-400'
+            : r.totalScore >= 70
+              ? 'text-amber-300'
+              : 'text-slate-100';
+
+        const avgKdDisplay = r.avgKdScore !== null
+          ? `${r.avgKdScore.toFixed(1)} <span class="text-[10px] text-slate-400">(${r.recordedCount}/5)</span>`
+          : '<span class="text-slate-500">-</span>';
+
+        const chatPass = r.chats >= appState.rules.chatThreshold;
+
+        const statusControl = isAdmin
+          ? `<select onchange="updateMemberStatus('${m.id}', this.value)" class="px-2 py-1 rounded-lg text-xs bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-sky-500">
+               <option value="正常考核" ${m.status === '正常考核' ? 'selected' : ''}>正常考核</option>
+               <option value="新人保护" ${m.status === '新人保护' ? 'selected' : ''}>新人保护</option>
+               <option value="已请假免考" ${m.status === '已请假免考' ? 'selected' : ''}>已请假免考</option>
+             </select>`
+          : `<span class="text-xs font-medium ${m.status === '新人保护' ? 'text-sky-300' : m.status === '已请假免考' ? 'text-slate-400' : 'text-slate-200'}">${escapeHtml(m.status)}</span>`;
+
+        const redControl = isAdmin
+          ? `<input type="number" min="0" max="300" step="1" value="${m.red}" onchange="updateMemberRed('${m.id}', this.value)" class="w-16 px-2 py-1 rounded-lg text-center font-bold bg-slate-950 border border-amber-700/60 text-amber-300 focus:outline-none focus:border-amber-400" />`
+          : `<span class="font-bold text-amber-300">${m.red}</span>`;
+
+        const bonusControl = isAdmin
+          ? `<input type="number" min="-50" max="50" step="1" value="${r.bonus}" onchange="updateMonthBonus('${m.id}', '${activeMo.id}', this.value)" class="w-14 px-1.5 py-1 rounded-lg text-center text-xs font-semibold bg-slate-950 border border-slate-700 text-sky-300 focus:outline-none focus:border-sky-400" />`
+          : `<span class="text-xs font-semibold ${r.bonus > 0 ? 'text-sky-300' : r.bonus < 0 ? 'text-rose-300' : 'text-slate-500'}">${r.bonus > 0 ? `+${r.bonus}` : r.bonus}</span>`;
+
+        const chatControl = isAdmin
+          ? `<div class="inline-flex items-center gap-1">
+               <input type="number" min="0" max="9999" step="1" value="${r.chats}" onchange="updateMonthChats('${m.id}', '${activeMo.id}', this.value)" class="w-16 px-1.5 py-1 rounded-lg text-center text-xs font-semibold bg-slate-950 border ${chatPass ? 'border-emerald-700/70 text-emerald-300' : 'border-slate-700 text-slate-200'} focus:outline-none focus:border-sky-400" />
+               <span class="text-[11px] font-bold ${chatPass ? 'text-emerald-400' : 'text-slate-500'}">+${r.chatScore}</span>
+             </div>`
+          : `<span class="text-xs font-semibold ${chatPass ? 'text-emerald-300' : 'text-slate-300'}">${r.chats}条</span> <span class="text-[11px] font-bold ${chatPass ? 'text-emerald-400' : 'text-slate-500'}">(+${r.chatScore})</span>`;
+
+        const actionCell = isAdmin
+          ? `<div class="inline-flex items-center gap-1">
+               <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">编辑</button>
+               <button type="button" onclick="requestDeleteMember('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60">删除</button>
+             </div>`
+          : `<span class="text-[11px] text-slate-500">公开只读</span>`;
+
+        return `
+          <tr class="${rowClass} border-b border-slate-800/80 text-xs sm:text-sm">
+            <td class="px-3 py-2.5 text-center font-bold whitespace-nowrap ${r.rank <= 5 ? 'text-amber-300' : 'text-slate-300'}">#${r.rank}</td>
+            <td class="sticky-col-name px-3 py-2.5 whitespace-nowrap">
+              <div class="flex items-center">
+                <span class="font-bold text-white">${escapeHtml(m.name)}</span>
+                ${warnBadge}
+                ${statusBadge}
+              </div>
+              <div class="text-[11px] text-slate-400">ID: ${escapeHtml(m.gameId || '-')} · ${m.lineup ? `<span class="text-sky-300 font-medium">${escapeHtml(m.lineup)}</span>` : '<span class="text-slate-500">未填阵容</span>'}</div>
+              ${isAdmin ? renderLineupSelectHtml(m.id, m.lineup) : ''}
+            </td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${statusControl}</td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${redControl} <span class="text-xs text-slate-400">红</span></td>
+            <td class="px-2.5 py-2.5 text-center font-semibold text-slate-200 whitespace-nowrap">${r.redScore}</td>
+            <td class="px-2.5 py-2.5 text-center text-slate-300 whitespace-nowrap">${avgKdDisplay}</td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${bonusControl}</td>
+            <td class="px-2.5 py-2.5 text-center font-bold text-sky-300 whitespace-nowrap">${r.finalKdScore.toFixed(1)}</td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">
+              <span class="${r.missedReviveCount >= 3 ? 'text-rose-400 font-bold' : r.missedReviveCount > 0 ? 'text-amber-300 font-semibold' : 'text-emerald-400'}">${r.missedReviveCount}场</span>
+              <span class="text-[11px] text-slate-400">(${r.reviveScore}分)</span>
+            </td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${chatControl}</td>
+            <td class="px-2.5 py-2.5 text-center font-semibold text-emerald-300 whitespace-nowrap">${r.activeScore}</td>
+            <td class="px-3 py-2.5 text-center font-extrabold text-base whitespace-nowrap ${scoreColor}">${r.totalScore.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">${actionCell}</td>
+          </tr>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="bg-slate-950/95 border-b border-slate-700/90 text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th class="px-3 py-3 text-center whitespace-nowrap">当月名次</th>
+              <th class="sticky-col-name px-3 py-3 whitespace-nowrap bg-slate-950">成员信息</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">状态</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">红粹数</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">红粹分<br><span class="text-[10px] font-normal text-amber-400">(权重${appState.rules.weights.red})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">5场均KD分</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月加分</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月KD分<br><span class="text-[10px] font-normal text-sky-400">(权重${appState.rules.weights.kd})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">未满复活<br><span class="text-[10px] font-normal text-slate-400">(6次免费)</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">群发言<br><span class="text-[10px] font-normal text-slate-400">(≥${appState.rules.chatThreshold}/+${appState.rules.chatPassScore})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月活跃分<br><span class="text-[10px] font-normal text-emerald-400">(权重${appState.rules.weights.active})</span></th>
+              <th class="px-3 py-3 text-center whitespace-nowrap text-amber-300">${escapeHtml(activeMo.label)}总分</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">操作</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderMonthMatchesTable(wrapper, filteredRows, activeMo, matchMap, isAdmin) {
+      if (filteredRows.length === 0) {
+        wrapper.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">没有匹配的成员记录。</div>`;
+        return;
+      }
+
+      const matchHeaders = [0, 1, 2, 3, 4].map((idx) => {
+        const themeBorder = idx % 2 === 0 ? 'border-sky-800/40' : 'border-slate-700/60';
+        return `
+          <th colspan="4" class="px-2 py-2 text-center border-l ${themeBorder} bg-slate-900/95 text-sky-200 font-bold">
+            ${escapeHtml(activeMo.label)} · 第${idx + 1}场盐场
+          </th>
+        `;
+      }).join('');
+
+      const matchSubHeaders = [0, 1, 2, 3, 4].map((idx) => {
+        const themeBorder = idx % 2 === 0 ? 'border-sky-800/40' : 'border-slate-700/60';
+        return `
+          <th class="px-2 py-2 text-center border-l ${themeBorder} text-[11px] text-slate-300 whitespace-nowrap">KD数值</th>
+          <th class="px-1.5 py-2 text-center text-[11px] text-slate-400 whitespace-nowrap">排名</th>
+          <th class="px-1.5 py-2 text-center text-[11px] text-amber-300 whitespace-nowrap">得分</th>
+          <th class="px-2 py-2 text-center text-[11px] text-emerald-300 whitespace-nowrap">6次复活</th>
+        `;
+      }).join('');
+
+      const bodyHtml = filteredRows.map((r) => {
+        const m = r.member;
+        const matchList = matchMap.get(m.id) || [];
+
+        const rowClass = r.isElimWarning
+          ? 'danger-row bg-rose-950/35 hover:bg-rose-900/30 transition'
+          : 'hover:bg-slate-800/45 transition';
+
+        const matchCellsHtml = matchList.map((mt, idx) => {
+          const themeBorder = idx % 2 === 0 ? 'border-sky-800/30' : 'border-slate-700/50';
+          const kdValStr = mt.kd !== null && mt.kd !== undefined ? Number(mt.kd).toFixed(2) : '';
+          const rankStr = mt.rank !== null && mt.rank !== undefined ? `#${mt.rank}` : '<span class="text-slate-600">-</span>';
+          const scoreStr = mt.score !== null && mt.score !== undefined
+            ? `<span class="font-bold ${mt.score >= 90 ? 'text-emerald-400' : mt.score >= 70 ? 'text-amber-300' : mt.score >= 50 ? 'text-slate-200' : 'text-rose-400'}">${mt.score}</span>`
+            : '<span class="text-slate-600">-</span>';
+
+          const reviveSelectClass = mt.reviveDone === '否'
+            ? 'bg-rose-950 border-rose-600 text-rose-200 font-bold'
+            : mt.reviveDone === '请假'
+              ? 'bg-slate-800 border-slate-600 text-sky-300'
+              : 'bg-slate-950 border-slate-700 text-emerald-300';
+
+          const kdInputHtml = isAdmin
+            ? `<input type="number" step="0.01" min="0" max="99.99" value="${kdValStr}" placeholder="0.00" onchange="updateMatchKd('${m.id}', '${activeMo.id}', ${idx}, this.value)" class="w-16 px-1.5 py-1 rounded-lg text-center text-xs font-semibold bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:outline-none focus:border-sky-400" />`
+            : `<span class="text-xs font-semibold ${kdValStr ? 'text-white' : 'text-slate-600'}">${kdValStr || '-'}</span>`;
+
+          const reviveHtml = isAdmin
+            ? `<select onchange="updateMatchRevive('${m.id}', '${activeMo.id}', ${idx}, this.value)" class="px-1.5 py-1 rounded-lg text-xs border focus:outline-none ${reviveSelectClass}">
+                 <option value="是" ${mt.reviveDone === '是' ? 'selected' : ''}>是</option>
+                 <option value="否" ${mt.reviveDone === '否' ? 'selected' : ''}>否</option>
+                 <option value="请假" ${mt.reviveDone === '请假' ? 'selected' : ''}>请假</option>
+               </select>`
+            : `<span class="text-xs font-semibold ${mt.reviveDone === '否' ? 'text-rose-400' : mt.reviveDone === '请假' ? 'text-sky-300' : 'text-emerald-400'}">${escapeHtml(mt.reviveDone)}</span>`;
+
+          return `
+            <td class="px-1.5 py-2 text-center border-l ${themeBorder} whitespace-nowrap">${kdInputHtml}</td>
+            <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap ${mt.rank && mt.rank <= 5 ? 'text-amber-300 font-bold' : 'text-slate-400'}">${rankStr}</td>
+            <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap">${scoreStr}</td>
+            <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap">${reviveHtml}</td>
+          `;
+        }).join('');
+
+        const avgKdDisplay = r.avgKdScore !== null
+          ? `<span class="font-bold text-sky-300">${r.avgKdScore.toFixed(1)}</span> <span class="text-[10px] text-slate-400">(${r.recordedCount}场)</span>`
+          : '<span class="text-slate-500 text-xs">未录</span>';
+
+        const chatPass = r.chats >= appState.rules.chatThreshold;
+        const chatHtml = isAdmin
+          ? `<div class="inline-flex items-center gap-1">
+               <input type="number" min="0" max="9999" step="1" value="${r.chats}" onchange="updateMonthChats('${m.id}', '${activeMo.id}', this.value)" class="w-16 px-1.5 py-1 rounded-lg text-center text-xs font-semibold bg-slate-950 border ${chatPass ? 'border-emerald-700/70 text-emerald-300' : 'border-slate-700 text-slate-200'} focus:outline-none focus:border-sky-400" />
+               <span class="text-[11px] font-bold ${chatPass ? 'text-emerald-400' : 'text-slate-500'}">+${r.chatScore}</span>
+             </div>`
+          : `<span class="text-xs font-semibold ${chatPass ? 'text-emerald-300' : 'text-slate-300'}">${r.chats}条</span> <span class="text-[11px] font-bold ${chatPass ? 'text-emerald-400' : 'text-slate-500'}">(+${r.chatScore})</span>`;
+
+        return `
+          <tr class="${rowClass} border-b border-slate-800/80 text-xs sm:text-sm">
+            <td class="px-2.5 py-2 text-center font-bold whitespace-nowrap ${r.rank <= 5 ? 'text-amber-300' : 'text-slate-400'}">#${r.rank}</td>
+            <td class="sticky-col-name px-3 py-2 whitespace-nowrap">
+              <div class="font-bold text-white">${escapeHtml(m.name)}</div>
+              <div class="text-[11px] text-slate-400">${m.red}红 · ${m.lineup ? `<span class="text-sky-300">${escapeHtml(m.lineup)}</span>` : '<span class="text-slate-500">未填阵容</span>'}</div>
+              ${isAdmin ? renderLineupSelectHtml(m.id, m.lineup) : ''}
+            </td>
+            ${matchCellsHtml}
+            <td class="px-2.5 py-2 text-center border-l border-slate-700/80 whitespace-nowrap">${avgKdDisplay}</td>
+            <td class="px-2.5 py-2 text-center whitespace-nowrap">
+              <span class="${r.missedReviveCount >= 3 ? 'text-rose-400 font-bold' : r.missedReviveCount > 0 ? 'text-amber-300 font-semibold' : 'text-emerald-400'}">${r.missedReviveCount}场</span>
+            </td>
+            <td class="px-2.5 py-2 text-center whitespace-nowrap">${chatHtml}</td>
+            <td class="px-3 py-2 text-center font-extrabold text-amber-300 whitespace-nowrap">${r.totalScore.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="bg-slate-950 border-b border-slate-800 text-xs">
+              <th rowspan="2" class="px-2.5 py-2 text-center text-slate-300 whitespace-nowrap align-middle">当月名次</th>
+              <th rowspan="2" class="sticky-col-name px-3 py-2 text-slate-200 whitespace-nowrap align-middle bg-slate-950">成员</th>
+              ${matchHeaders}
+              <th colspan="4" class="px-2 py-2 text-center border-l border-slate-700/80 bg-slate-950 text-emerald-300 font-bold">${escapeHtml(activeMo.label)}汇总</th>
+            </tr>
+            <tr class="bg-slate-950/95 border-b border-slate-700/90 text-[11px] font-semibold text-slate-300">
+              ${matchSubHeaders}
+              <th class="px-2.5 py-2 text-center border-l border-slate-700/80 whitespace-nowrap">5场均KD</th>
+              <th class="px-2.5 py-2 text-center whitespace-nowrap">未满复活</th>
+              <th class="px-2.5 py-2 text-center whitespace-nowrap">群发言(≥${appState.rules.chatThreshold}/+${appState.rules.chatPassScore})</th>
+              <th class="px-3 py-2 text-center text-amber-300 whitespace-nowrap">${escapeHtml(activeMo.label)}总分</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderMobileCards(container, filteredRows, activeMo, matchMap, isAdmin) {
+      if (filteredRows.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">没有匹配的成员记录。</div>`;
+        return;
+      }
+
+      container.innerHTML = filteredRows.map((r) => {
+        const m = r.member;
+        const cardBorder = r.isElimWarning
+          ? 'border-rose-700/80 bg-rose-950/35'
+          : 'border-slate-700/70 bg-slate-950/75';
+
+        if (appState.activeTab === 'cycle') {
+          return `
+            <div class="rounded-xl border ${cardBorder} p-3.5 space-y-2.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-extrabold text-amber-300">#${r.rank}</span>
+                    <span class="font-bold text-sm text-white">${escapeHtml(m.name)}</span>
+                    ${r.isElimWarning ? '<span class="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px] font-bold">淘汰预警</span>' : ''}
+                    ${m.status !== '正常考核' ? `<span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 text-[10px]">${escapeHtml(m.status)}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">ID: ${escapeHtml(m.gameId || '-')} · ${m.lineup ? `<span class="text-sky-300">${escapeHtml(m.lineup)}</span>` : '<span class="text-slate-500">未填阵容</span>'} · ${m.red}红</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-slate-400">${escapeHtml(activeMo.label)}总分</div>
+                  <div class="text-lg font-extrabold ${r.isElimWarning ? 'text-rose-400' : 'text-amber-300'}">${r.totalScore.toFixed(1)}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
+                <div class="rounded-lg bg-slate-900/90 p-1.5">
+                  <div class="text-[10px] text-slate-400">红粹分(${appState.rules.weights.red})</div>
+                  <div class="font-bold text-amber-300">${r.redScore}</div>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 p-1.5">
+                  <div class="text-[10px] text-slate-400">KD分(${appState.rules.weights.kd})</div>
+                  <div class="font-bold text-sky-300">${r.finalKdScore.toFixed(1)}</div>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 p-1.5">
+                  <div class="text-[10px] text-slate-400">活跃分(${appState.rules.weights.active})</div>
+                  <div class="font-bold text-emerald-300">${r.activeScore}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>未满复活: <strong class="text-slate-200">${r.missedReviveCount}场</strong> (${r.reviveScore}分)</span>
+                <span>发言: <strong class="text-slate-200">${r.chats}条</strong> (+${r.chatScore})</span>
+                ${isAdmin ? `<button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2 py-0.5 rounded bg-slate-800 text-sky-300">编辑</button>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        const matchList = matchMap.get(m.id) || [];
+        const chipsHtml = matchList.map((mt, idx) => {
+          const kdText = mt.reviveDone === '请假' ? '请假' : (mt.kd !== null ? mt.kd.toFixed(2) : '-');
+          const scoreText = mt.score !== null ? `${mt.score}分` : '-';
+          return `
+            <div class="rounded-lg bg-slate-900/95 border border-slate-800 p-2 text-center">
+              <div class="text-[10px] text-slate-400">第${idx + 1}场</div>
+              <div class="text-xs font-bold text-white mt-0.5">${kdText}</div>
+              <div class="text-[10px] text-amber-300">${scoreText} · 复活:${escapeHtml(mt.reviveDone)}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="rounded-xl border ${cardBorder} p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="font-extrabold text-amber-300">#${r.rank}</span>
+                <span class="font-bold text-sm text-white ml-1">${escapeHtml(m.name)}</span>
+                <span class="text-[11px] text-slate-400 ml-1.5">${m.red}红${m.lineup ? ` · ${escapeHtml(m.lineup)}` : ''}</span>
+              </div>
+              <div class="text-xs font-bold text-sky-300">均KD: ${r.avgKdScore !== null ? r.avgKdScore.toFixed(1) : '-'}</div>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">${chipsHtml}</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+              <span>未满复活: <strong class="text-slate-200">${r.missedReviveCount}场</strong></span>
+              <span>${escapeHtml(activeMo.label)}发言: <strong class="text-slate-200">${r.chats}条 (+${r.chatScore})</strong></span>
+              <span>总分: <strong class="text-amber-300">${r.totalScore.toFixed(1)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRulesPanel(container, isAdmin) {
+      const rules = normalizeRules(appState.rules);
+      const wSum = rules.weights.red + rules.weights.kd + rules.weights.active;
+      const disabledAttr = isAdmin ? '' : 'disabled';
+      const inputStyle = isAdmin
+        ? 'bg-slate-950 border-sky-700/70 text-white focus:border-sky-400'
+        : 'bg-slate-900/70 border-slate-800 text-slate-300 cursor-not-allowed';
+
+      const redTierRowsHtml = rules.redTiers.map((tier, idx) => `
+        <div class="rule-red-tier flex items-center gap-2">
+          <span class="text-xs text-slate-400">≥</span>
+          <input type="number" min="0" max="300" step="1" value="${tier.minRed}" ${disabledAttr} class="rt-min w-16 px-2 py-1 rounded-lg border text-xs font-bold text-amber-300 text-center focus:outline-none ${inputStyle}" />
+          <span class="text-xs text-slate-400">红 →</span>
+          <input type="number" min="0" max="200" step="1" value="${tier.score}" ${disabledAttr} class="rt-score w-16 px-2 py-1 rounded-lg border text-xs font-bold text-white text-center focus:outline-none ${inputStyle}" />
+          <span class="text-xs text-slate-400">分</span>
+          ${isAdmin && rules.redTiers.length > 1
+            ? `<button type="button" onclick="removeRedTierRowInPanel(${idx})" class="px-1.5 py-0.5 rounded text-xs text-rose-300 hover:bg-rose-950">×</button>`
+            : ''}
+        </div>
+      `).join('');
+
+      const kdTierRowsHtml = rules.kdRankTiers.map((tier, idx) => `
+        <div class="rule-kd-tier flex items-center gap-2">
+          <span class="text-xs text-slate-400">第1 ~</span>
+          <input type="number" min="1" max="100" step="1" value="${tier.maxRank}" ${disabledAttr} class="kt-rank w-16 px-2 py-1 rounded-lg border text-xs font-bold text-sky-300 text-center focus:outline-none ${inputStyle}" />
+          <span class="text-xs text-slate-400">名 →</span>
+          <input type="number" min="0" max="200" step="1" value="${tier.score}" ${disabledAttr} class="kt-score w-16 px-2 py-1 rounded-lg border text-xs font-bold text-white text-center focus:outline-none ${inputStyle}" />
+          <span class="text-xs text-slate-400">分</span>
+          ${isAdmin && rules.kdRankTiers.length > 1
+            ? `<button type="button" onclick="removeKdTierRowInPanel(${idx})" class="px-1.5 py-0.5 rounded text-xs text-rose-300 hover:bg-rose-950">×</button>`
+            : ''}
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="p-4 sm:p-6 space-y-5 text-xs sm:text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">单月考核权重与计分细则</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                ${isAdmin
+                  ? '管理模式已解锁：可直接调整权重比例与各项分值，保存后全榜实时生效。'
+                  : '当前为公开看榜只读视图；如需修改比例或分值，请点击右上角「管理录分」解锁。'}
+              </p>
+            </div>
+            ${isAdmin ? `
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resetRulesToDefault()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                  恢复默认规则
+                </button>
+                <button type="button" onclick="saveRulesFromPanel()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg">
+                  保存规则并重算
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 1. 三项权重比例 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sky-300">一、单月综合总分权重比例（推荐合计 100%）</div>
+              <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${wSum === 100 ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-amber-950 text-amber-300 border border-amber-700/60'}">
+                当前权重合计：${wSum} ${wSum !== 100 ? '（自动按比例折算）' : '（标准100%）'}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+                <label class="block text-xs text-slate-400 mb-1">红粹练度权重</label>
+                <div class="flex items-center gap-2">
+                  <input id="ruleWeightRed" type="number" min="0" max="100" step="1" value="${rules.weights.red}" ${disabledAttr} class="w-20 px-2.5 py-1.5 rounded-lg border font-extrabold text-amber-300 focus:outline-none ${inputStyle}" />
+                  <span class="text-xs text-slate-400">%</span>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+                <label class="block text-xs text-slate-400 mb-1">当月5场盐场 KD 权重</label>
+                <div class="flex items-center gap-2">
+                  <input id="ruleWeightKd" type="number" min="0" max="100" step="1" value="${rules.weights.kd}" ${disabledAttr} class="w-20 px-2.5 py-1.5 rounded-lg border font-extrabold text-sky-300 focus:outline-none ${inputStyle}" />
+                  <span class="text-xs text-slate-400">%</span>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+                <label class="block text-xs text-slate-400 mb-1">当月活跃与出勤权重</label>
+                <div class="flex items-center gap-2">
+                  <input id="ruleWeightActive" type="number" min="0" max="100" step="1" value="${rules.weights.active}" ${disabledAttr} class="w-20 px-2.5 py-1.5 rounded-lg border font-extrabold text-emerald-300 focus:outline-none ${inputStyle}" />
+                  <span class="text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 红粹分档 & 单场 KD 名次得分 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-amber-300">二、红粹数量分档规则</div>
+                ${isAdmin ? `<button type="button" onclick="addRedTierRowInPanel()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">+ 添加档位</button>` : ''}
+              </div>
+              <div class="space-y-2">${redTierRowsHtml}</div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-sky-300">三、单场盐场 KD 名次转化分</div>
+                ${isAdmin ? `<button type="button" onclick="addKdTierRowInPanel()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">+ 添加名次档</button>` : ''}
+              </div>
+              <div class="space-y-2">${kdTierRowsHtml}</div>
+              <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                <span>第</span>
+                <input id="ruleTailStart" type="number" min="2" max="100" step="1" value="${rules.tailStartRank}" ${disabledAttr} class="w-14 px-2 py-1 rounded-lg border text-center font-bold focus:outline-none ${inputStyle}" />
+                <span>名起基准</span>
+                <input id="ruleTailBase" type="number" min="0" max="200" step="1" value="${rules.tailBaseScore}" ${disabledAttr} class="w-14 px-2 py-1 rounded-lg border text-center font-bold focus:outline-none ${inputStyle}" />
+                <span>分，每名降</span>
+                <input id="ruleTailStep" type="number" min="0" max="50" step="1" value="${rules.tailStepPenalty}" ${disabledAttr} class="w-14 px-2 py-1 rounded-lg border text-center font-bold focus:outline-none ${inputStyle}" />
+                <span>分</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 单月（5场盐场）6次免费复活与群发言 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+            <div class="font-bold text-emerald-300">四、单月活跃与出勤细则（每月 5 场盐场，不含蟠桃）</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5">
+                <div class="text-slate-400 mb-1">0 场未满复活</div>
+                <input id="ruleMRev0" type="number" min="0" max="100" step="1" value="${rules.monthReviveScores.m0}" ${disabledAttr} class="w-full px-2 py-1 rounded-lg border font-bold text-emerald-300 focus:outline-none ${inputStyle}" />
+              </div>
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5">
+                <div class="text-slate-400 mb-1">1 场未满复活</div>
+                <input id="ruleMRev1" type="number" min="0" max="100" step="1" value="${rules.monthReviveScores.m1}" ${disabledAttr} class="w-full px-2 py-1 rounded-lg border font-bold text-amber-300 focus:outline-none ${inputStyle}" />
+              </div>
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5">
+                <div class="text-slate-400 mb-1">2 场未满复活</div>
+                <input id="ruleMRev2" type="number" min="0" max="100" step="1" value="${rules.monthReviveScores.m2}" ${disabledAttr} class="w-full px-2 py-1 rounded-lg border font-bold text-amber-300 focus:outline-none ${inputStyle}" />
+              </div>
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5">
+                <div class="text-slate-400 mb-1">≥3 场未满复活</div>
+                <input id="ruleMRev3" type="number" min="0" max="100" step="1" value="${rules.monthReviveScores.m3Plus}" ${disabledAttr} class="w-full px-2 py-1 rounded-lg border font-bold text-rose-300 focus:outline-none ${inputStyle}" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-800/80 text-xs text-slate-300">
+              <span>当月群聊发言达标门槛：</span>
+              <input id="ruleChatThreshold" type="number" min="0" max="500" step="1" value="${rules.chatThreshold}" ${disabledAttr} class="w-16 px-2 py-1 rounded-lg border text-center font-bold focus:outline-none ${inputStyle}" />
+              <span>条，达标得分：</span>
+              <input id="ruleChatScore" type="number" min="0" max="200" step="1" value="${rules.chatPassScore}" ${disabledAttr} class="w-16 px-2 py-1 rounded-lg border text-center font-bold text-emerald-300 focus:outline-none ${inputStyle}" />
+              <span>分（未达标 0 分）</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+      if (appState.cloud?.autoPull) {
+        pullFromCloud(false);
+      }
+    });
+  </script>
+</body>
+</html>
