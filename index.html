@@ -444,7 +444,8 @@
           m3Plus: 0
         },
         chatThreshold: 10,
-        chatPassScore: 50
+        chatPassScore: 50,
+        revivePillBonus: 5
       };
     }
 
@@ -494,7 +495,8 @@
           m3Plus: Number.isFinite(Number(mRev.m3Plus)) ? Number(mRev.m3Plus) : def.monthReviveScores.m3Plus
         },
         chatThreshold: Number.isFinite(Number(rawRules.chatThreshold)) ? Math.max(0, Math.floor(Number(rawRules.chatThreshold))) : def.chatThreshold,
-        chatPassScore: Number.isFinite(Number(rawRules.chatPassScore)) ? Math.max(0, Number(rawRules.chatPassScore)) : def.chatPassScore
+        chatPassScore: Number.isFinite(Number(rawRules.chatPassScore)) ? Math.max(0, Number(rawRules.chatPassScore)) : def.chatPassScore,
+        revivePillBonus: Number.isFinite(Number(rawRules.revivePillBonus)) ? Math.max(0, Number(rawRules.revivePillBonus)) : def.revivePillBonus
       };
     }
 
@@ -503,11 +505,11 @@
         chats: 0,
         bonus: 0,
         matches: [
-          { kd: null, reviveDone: '是' },
-          { kd: null, reviveDone: '是' },
-          { kd: null, reviveDone: '是' },
-          { kd: null, reviveDone: '是' },
-          { kd: null, reviveDone: '是' }
+          { kd: null, reviveDone: '是', pills: 0 },
+          { kd: null, reviveDone: '是', pills: 0 },
+          { kd: null, reviveDone: '是', pills: 0 },
+          { kd: null, reviveDone: '是', pills: 0 },
+          { kd: null, reviveDone: '是', pills: 0 }
         ]
       };
     }
@@ -530,7 +532,10 @@
         if (item && (item.reviveDone === '是' || item.reviveDone === '否' || item.reviveDone === '请假')) {
           reviveDone = item.reviveDone;
         }
-        return { kd, reviveDone };
+        const pills = item && Number.isFinite(Number(item.pills))
+          ? Math.max(0, Math.min(999, Math.floor(Number(item.pills))))
+          : 0;
+        return { kd, reviveDone, pills };
       });
       return { chats, bonus, matches };
     }
@@ -1295,12 +1300,13 @@
         resultMap.set(
           m.id,
           [0, 1, 2, 3, 4].map((idx) => {
-            const cell = mRec.matches?.[idx] || { kd: null, reviveDone: '是' };
+            const cell = mRec.matches?.[idx] || { kd: null, reviveDone: '是', pills: 0 };
             return {
               kd: cell.kd,
               rank: null,
               score: null,
-              reviveDone: cell.reviveDone || '是'
+              reviveDone: cell.reviveDone || '是',
+              pills: Number.isFinite(Number(cell.pills)) ? Math.max(0, Math.floor(Number(cell.pills))) : 0
             };
           })
         );
@@ -1350,6 +1356,7 @@
       const mRev = rules.monthReviveScores || createDefaultRules().monthReviveScores;
       const chatThreshold = Number(rules.chatThreshold ?? 10);
       const chatPassScore = Number(rules.chatPassScore ?? 50);
+      const pillUnitBonus = Number(rules.revivePillBonus ?? 5);
 
       const rows = members.map((m, idx) => {
         const monthRec = m.months?.[monthId] || createEmptyMonthRecord();
@@ -1379,9 +1386,14 @@
         const chatScore = chats >= chatThreshold ? chatPassScore : 0;
         const activeScore = Number((reviveScore + chatScore).toFixed(1));
 
-        const totalScore = Number(
+        // 复活丹额外激励加分（满分100分后的额外叠加激励）
+        const totalPills = matchList.reduce((acc, item) => acc + (Number(item.pills) || 0), 0);
+        const pillBonusScore = Number((totalPills * pillUnitBonus).toFixed(1));
+
+        const baseTotalScore = Number(
           (redScore * normRed + finalKdScore * normKd + activeScore * normActive).toFixed(1)
         );
+        const totalScore = Number((baseTotalScore + pillBonusScore).toFixed(1));
 
         return {
           originalIndex: idx,
@@ -1397,6 +1409,9 @@
           chats,
           chatScore,
           activeScore,
+          totalPills,
+          pillBonusScore,
+          baseTotalScore,
           totalScore,
           rank: 0,
           isElimWarning: false
@@ -1559,6 +1574,20 @@
       });
     }
 
+    function updateMatchPills(memberId, monthId, matchIdx, rawValue) {
+      guardAdminWrite(() => {
+        const m = appState.members.find((item) => item.id === memberId);
+        if (!m) return;
+        if (!m.months[monthId]) m.months[monthId] = createEmptyMonthRecord();
+        const target = m.months[monthId].matches[matchIdx];
+        if (!target) return;
+        const parsed = parseInt(rawValue, 10);
+        target.pills = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(999, parsed));
+        saveState();
+        renderApp();
+      });
+    }
+
     function updateMonthChats(memberId, monthId, value) {
       guardAdminWrite(() => {
         const m = appState.members.find((item) => item.id === memberId);
@@ -1613,7 +1642,8 @@
             m3Plus: Number(document.getElementById('ruleMRev3').value)
           },
           chatThreshold: Number(document.getElementById('ruleChatThreshold').value),
-          chatPassScore: Number(document.getElementById('ruleChatScore').value)
+          chatPassScore: Number(document.getElementById('ruleChatScore').value),
+          revivePillBonus: Number(document.getElementById('ruleRevivePillBonus').value)
         });
 
         appState.rules = nextRules;
@@ -1704,7 +1734,8 @@
           m3Plus: Number(document.getElementById('ruleMRev3').value)
         },
         chatThreshold: Number(document.getElementById('ruleChatThreshold').value),
-        chatPassScore: Number(document.getElementById('ruleChatScore').value)
+        chatPassScore: Number(document.getElementById('ruleChatScore').value),
+        revivePillBonus: Number(document.getElementById('ruleRevivePillBonus').value)
       });
     }
 
@@ -1903,10 +1934,11 @@
       const headers = [
         '考核月份', '当月排名', '昵称', '游戏ID', '阵容', '状态', '淘汰预警',
         '红粹数', '红粹得分', '5场均KD分', '当月加分', '当月KD最终分',
-        '未满6次复活场次', '复活得分', '当月发言数', '发言得分', '当月活跃分', '当月综合总分'
+        '未满6次复活场次', '复活得分', '当月发言数', '发言得分', '当月活跃分',
+        '当月消耗复活丹数', '复活丹额外激励分', '当月综合总分'
       ];
       for (let i = 0; i < 5; i++) {
-        headers.push(`第${i + 1}场KD`, `第${i + 1}场排名`, `第${i + 1}场得分`, `第${i + 1}场6次复活`);
+        headers.push(`第${i + 1}场KD`, `第${i + 1}场排名`, `第${i + 1}场得分`, `第${i + 1}场6次复活`, `第${i + 1}场复活丹`);
       }
 
       const lines = [headers.map(escapeCsvCell).join(',')];
@@ -1915,7 +1947,7 @@
         const matchCells = [];
         for (let i = 0; i < 5; i++) {
           const mt = mList[i] || {};
-          matchCells.push(mt.kd ?? '', mt.rank ?? '', mt.score ?? '', mt.reviveDone ?? '是');
+          matchCells.push(mt.kd ?? '', mt.rank ?? '', mt.score ?? '', mt.reviveDone ?? '是', mt.pills ?? 0);
         }
 
         lines.push([
@@ -1936,6 +1968,8 @@
           r.chats,
           r.chatScore,
           r.activeScore,
+          r.totalPills,
+          r.pillBonusScore,
           r.totalScore.toFixed(1),
           ...matchCells
         ].map(escapeCsvCell).join(','));
@@ -1999,17 +2033,18 @@
       if (mode === 'detail') {
         const lines = [
           `【咸鱼之王俱乐部 · ${activeMo.label} 5场盐场明细战报】`,
-          `说明：单月考核周期（5场盐场，不含蟠桃）；群发言≥${appState.rules.chatThreshold}条得${appState.rules.chatPassScore}分`,
+          `说明：单月考核周期（5场盐场，不含蟠桃）；群发言≥${appState.rules.chatThreshold}条得${appState.rules.chatPassScore}分；复活丹+${appState.rules.revivePillBonus}分/个`,
           `--------------------------------`
         ];
         sortedDesc.forEach((r, idx) => {
           const matches = matchMap.get(r.member.id) || [];
           const kdBrief = matches
-            .map((mt, i) => `S${i + 1}:${mt.reviveDone === '请假' ? '假' : (mt.kd !== null ? mt.kd.toFixed(2) : '-')}`)
+            .map((mt, i) => `S${i + 1}:${mt.reviveDone === '请假' ? '假' : (mt.kd !== null ? mt.kd.toFixed(2) : '-')}${mt.pills > 0 ? `(${mt.pills}丹)` : ''}`)
             .join(' ');
           const avgText = r.avgKdScore !== null ? `${r.avgKdScore.toFixed(1)}分` : '未录';
+          const pillText = r.totalPills > 0 ? `｜复活丹:${r.totalPills}个(+${r.pillBonusScore})` : '';
           lines.push(
-            `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜均KD:${avgText}｜未满复活:${r.missedReviveCount}场｜发言:${r.chats}条(+${r.chatScore})`
+            `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜均KD:${avgText}｜未满复活:${r.missedReviveCount}场｜发言:${r.chats}条(+${r.chatScore})${pillText}`
           );
           lines.push(`   5场KD: ${kdBrief}`);
         });
@@ -2018,15 +2053,16 @@
 
       const lines = [
         `【咸鱼之王俱乐部 · ${activeMo.label} 单月考核榜单】`,
-        `权重：红粹${appState.rules.weights.red}% + 盐场KD${appState.rules.weights.kd}% + 活跃${appState.rules.weights.active}%（同分按红粹数>KD>活跃排序）`,
+        `权重：红粹${appState.rules.weights.red}% + 盐场KD${appState.rules.weights.kd}% + 活跃${appState.rules.weights.active}%（额外：复活丹+${appState.rules.revivePillBonus}分/个，同分按红粹数>KD>活跃排序）`,
         `--------------------------------`
       ];
 
       sortedDesc.forEach((r, idx) => {
         const statusTag = r.member.status !== '正常考核' ? ` [${r.member.status}]` : '';
         const warnTag = r.isElimWarning ? ' ⚠️淘汰预警' : '';
+        const pillTag = r.totalPills > 0 ? `｜丹:+${r.pillBonusScore}(${r.totalPills}个)` : '';
         lines.push(
-          `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜总分:${r.totalScore.toFixed(1)}｜红粹:${r.redScore}｜KD:${r.finalKdScore.toFixed(1)}｜活跃:${r.activeScore}${statusTag}${warnTag}`
+          `${idx + 1}. ${r.member.name}（${r.member.red}红${r.member.lineup ? `·${r.member.lineup}` : ''}）｜总分:${r.totalScore.toFixed(1)}｜红粹:${r.redScore}｜KD:${r.finalKdScore.toFixed(1)}｜活跃:${r.activeScore}${pillTag}${statusTag}${warnTag}`
         );
       });
 
@@ -2313,13 +2349,13 @@
 
       if (appState.activeTab === 'cycle') {
         hint.innerHTML = `
-          <span>当前为<strong class="text-sky-300">${escapeHtml(activeMo.label)}单月考核总榜</strong> · 权重：<strong>${weightDesc}</strong> · 同分按<strong>红粹数 &gt; KD &gt; 活跃</strong>排序。</span>
+          <span>当前为<strong class="text-sky-300">${escapeHtml(activeMo.label)}单月考核总榜</strong> · 权重：<strong>${weightDesc}</strong> + <strong>复活丹+${appState.rules.revivePillBonus}分/个（额外激励）</strong> · 同分按<strong>红粹数 &gt; KD &gt; 活跃</strong>排序。</span>
           <span>红粹按排名计分（1-5名100分，尾${appState.rules.redTailCount}名每名降${appState.rules.redTailStepPenalty}分）；群发言≥${appState.rules.chatThreshold}条得+${appState.rules.chatPassScore}分。</span>
         `;
       } else if (appState.activeTab === 'matches') {
         hint.innerHTML = `
           <span>当前为<strong class="text-sky-300">${escapeHtml(activeMo.label)} · 5场盐场独立明细</strong>（已录 <strong>${recCount}/5</strong> 场，不含蟠桃）。</span>
-          <span>每场填入 KD 数值后自动算单场排名与得分；6次免费复活选“否”计入未满，“请假”免计。</span>
+          <span>每场录入 KD、6次免费复活及<strong>复活丹数量（+${appState.rules.revivePillBonus}分/个额外激励，可突破100分）</strong>。</span>
         `;
       } else {
         hint.innerHTML = `
@@ -2388,6 +2424,10 @@
              </div>`
           : `<span class="text-xs font-semibold ${chatPass ? 'text-emerald-300' : 'text-slate-300'}">${r.chats}条</span> <span class="text-[11px] font-bold ${chatPass ? 'text-emerald-400' : 'text-slate-500'}">(+${r.chatScore})</span>`;
 
+        const pillBonusCell = r.totalPills > 0
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-purple-950/90 text-purple-300 border border-purple-700/60">+${r.pillBonusScore}</span><div class="text-[10px] text-purple-300/80">${r.totalPills}个丹</div>`
+          : `<span class="text-xs text-slate-500">0</span>`;
+
         const actionCell = isAdmin
           ? `<div class="inline-flex items-center gap-1">
                <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">编辑</button>
@@ -2419,9 +2459,61 @@
             </td>
             <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${chatControl}</td>
             <td class="px-2.5 py-2.5 text-center font-semibold text-emerald-300 whitespace-nowrap">${r.activeScore}</td>
+            <td class="px-2.5 py-2.5 text-center whitespace-nowrap">${pillBonusCell}</td>
             <td class="px-3 py-2.5 text-center font-extrabold text-base whitespace-nowrap ${scoreColor}">${r.totalScore.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">${actionCell}</td>
           </tr>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="bg-slate-950/95 border-b border-slate-700/90 text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th class="px-3 py-3 text-center whitespace-nowrap">当月名次</th>
+              <th class="sticky-col-name px-3 py-3 whitespace-nowrap bg-slate-950">成员信息</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">状态</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">红粹数</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">红粹分<br><span class="text-[10px] font-normal text-amber-400">(权重${appState.rules.weights.red})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">5场均KD分</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月加分</th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月KD分<br><span class="text-[10px] font-normal text-sky-400">(权重${appState.rules.weights.kd})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">未满复活<br><span class="text-[10px] font-normal text-slate-400">(6次免费)</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">群发言<br><span class="text-[10px] font-normal text-slate-400">(≥${appState.rules.chatThreshold}/+${appState.rules.chatPassScore})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">当月活跃分<br><span class="text-[10px] font-normal text-emerald-400">(权重${appState.rules.weights.active})</span></th>
+              <th class="px-2.5 py-3 text-center whitespace-nowrap">复活丹激励<br><span class="text-[10px] font-normal text-purple-300">(+${appState.rules.revivePillBonus}分/个)</span></th>
+              <th class="px-3 py-3 text-center whitespace-nowrap text-amber-300">${escapeHtml(activeMo.label)}总分</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">操作</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderMonthMatchesTable(wrapper, filteredRows, activeMo, matchMap, isAdmin) {
+      if (filteredRows.length === 0) {
+        wrapper.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">没有匹配的成员记录。</div>`;
+        return;
+      }
+
+      const matchHeaders = [0, 1, 2, 3, 4].map((idx) => {
+        const themeBorder = idx % 2 === 0 ? 'border-sky-800/40' : 'border-slate-700/60';
+        return `
+          <th colspan="5" class="px-2 py-2 text-center border-l ${themeBorder} bg-slate-900/95 text-sky-200 font-bold">
+            ${escapeHtml(activeMo.label)} · 第${idx + 1}场盐场
+          </th>
+        `;
+      }).join('');
+
+      const matchSubHeaders = [0, 1, 2, 3, 4].map((idx) => {
+        const themeBorder = idx % 2 === 0 ? 'border-sky-800/40' : 'border-slate-700/60';
+        return `
+          <th class="px-2 py-2 text-center border-l ${themeBorder} text-[11px] text-slate-300 whitespace-nowrap">KD数值</th>
+          <th class="px-1.5 py-2 text-center text-[11px] text-slate-400 whitespace-nowrap">排名</th>
+          <th class="px-1.5 py-2 text-center text-[11px] text-amber-300 whitespace-nowrap">得分</th>
+          <th class="px-2 py-2 text-center text-[11px] text-emerald-300 whitespace-nowrap">6次复活</th>
+          <th class="px-1.5 py-2 text-center text-[11px] text-purple-300 whitespace-nowrap">复活丹</th>
         `;
       }).join('');
 
@@ -2508,11 +2600,17 @@
                </select>`
             : `<span class="text-xs font-semibold ${mt.reviveDone === '否' ? 'text-rose-400' : mt.reviveDone === '请假' ? 'text-sky-300' : 'text-emerald-400'}">${escapeHtml(mt.reviveDone)}</span>`;
 
+          const pillCount = Number(mt.pills) || 0;
+          const pillsHtml = isAdmin
+            ? `<input type="number" min="0" max="999" step="1" value="${pillCount}" onchange="updateMatchPills('${m.id}', '${activeMo.id}', ${idx}, this.value)" title="消耗复活丹个数（每丹额外+${appState.rules.revivePillBonus}分）" class="w-12 px-1 py-1 rounded-lg text-center text-xs font-bold bg-slate-950 border ${pillCount > 0 ? 'border-purple-600/80 text-purple-300' : 'border-slate-700 text-slate-400'} focus:outline-none focus:border-purple-400" />`
+            : `<span class="text-xs font-bold ${pillCount > 0 ? 'text-purple-300' : 'text-slate-600'}">${pillCount > 0 ? `${pillCount}丹` : '-'}</span>`;
+
           return `
             <td class="px-1.5 py-2 text-center border-l ${themeBorder} whitespace-nowrap">${kdInputHtml}</td>
             <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap ${mt.rank && mt.rank <= 5 ? 'text-amber-300 font-bold' : 'text-slate-400'}">${rankStr}</td>
             <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap">${scoreStr}</td>
             <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap">${reviveHtml}</td>
+            <td class="px-1.5 py-2 text-center text-xs whitespace-nowrap">${pillsHtml}</td>
           `;
         }).join('');
 
@@ -2542,6 +2640,9 @@
               <span class="${r.missedReviveCount >= 3 ? 'text-rose-400 font-bold' : r.missedReviveCount > 0 ? 'text-amber-300 font-semibold' : 'text-emerald-400'}">${r.missedReviveCount}场</span>
             </td>
             <td class="px-2.5 py-2 text-center whitespace-nowrap">${chatHtml}</td>
+            <td class="px-2.5 py-2 text-center whitespace-nowrap">
+              ${r.totalPills > 0 ? `<span class="font-bold text-purple-300">${r.totalPills}丹 (+${r.pillBonusScore})</span>` : '<span class="text-xs text-slate-500">0</span>'}
+            </td>
             <td class="px-3 py-2 text-center font-extrabold text-amber-300 whitespace-nowrap">${r.totalScore.toFixed(1)}</td>
           </tr>
         `;
@@ -2554,13 +2655,14 @@
               <th rowspan="2" class="px-2.5 py-2 text-center text-slate-300 whitespace-nowrap align-middle">当月名次</th>
               <th rowspan="2" class="sticky-col-name px-3 py-2 text-slate-200 whitespace-nowrap align-middle bg-slate-950">成员</th>
               ${matchHeaders}
-              <th colspan="4" class="px-2 py-2 text-center border-l border-slate-700/80 bg-slate-950 text-emerald-300 font-bold">${escapeHtml(activeMo.label)}汇总</th>
+              <th colspan="5" class="px-2 py-2 text-center border-l border-slate-700/80 bg-slate-950 text-emerald-300 font-bold">${escapeHtml(activeMo.label)}汇总</th>
             </tr>
             <tr class="bg-slate-950/95 border-b border-slate-700/90 text-[11px] font-semibold text-slate-300">
               ${matchSubHeaders}
               <th class="px-2.5 py-2 text-center border-l border-slate-700/80 whitespace-nowrap">5场均KD</th>
               <th class="px-2.5 py-2 text-center whitespace-nowrap">未满复活</th>
               <th class="px-2.5 py-2 text-center whitespace-nowrap">群发言(≥${appState.rules.chatThreshold}/+${appState.rules.chatPassScore})</th>
+              <th class="px-2.5 py-2 text-center whitespace-nowrap text-purple-300">复活丹激励</th>
               <th class="px-3 py-2 text-center text-amber-300 whitespace-nowrap">${escapeHtml(activeMo.label)}总分</th>
             </tr>
           </thead>
@@ -2616,6 +2718,7 @@
               <div class="flex items-center justify-between text-[11px] text-slate-400">
                 <span>未满复活: <strong class="text-slate-200">${r.missedReviveCount}场</strong> (${r.reviveScore}分)</span>
                 <span>发言: <strong class="text-slate-200">${r.chats}条</strong> (+${r.chatScore})</span>
+                <span>复活丹: <strong class="text-purple-300">${r.totalPills}个 (+${r.pillBonusScore})</strong></span>
                 ${isAdmin ? `<button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2 py-0.5 rounded bg-slate-800 text-sky-300">编辑</button>` : ''}
               </div>
             </div>
@@ -2626,11 +2729,12 @@
         const chipsHtml = matchList.map((mt, idx) => {
           const kdText = mt.reviveDone === '请假' ? '请假' : (mt.kd !== null ? mt.kd.toFixed(2) : '-');
           const scoreText = mt.score !== null ? `${mt.score}分` : '-';
+          const pillText = (Number(mt.pills) || 0) > 0 ? ` · ${mt.pills}丹` : '';
           return `
             <div class="rounded-lg bg-slate-900/95 border border-slate-800 p-2 text-center">
               <div class="text-[10px] text-slate-400">第${idx + 1}场</div>
               <div class="text-xs font-bold text-white mt-0.5">${kdText}</div>
-              <div class="text-[10px] text-amber-300">${scoreText} · 复活:${escapeHtml(mt.reviveDone)}</div>
+              <div class="text-[10px] text-amber-300">${scoreText} · 复活:${escapeHtml(mt.reviveDone)}${pillText}</div>
             </div>
           `;
         }).join('');
@@ -2646,9 +2750,10 @@
               <div class="text-xs font-bold text-sky-300">均KD: ${r.avgKdScore !== null ? r.avgKdScore.toFixed(1) : '-'}</div>
             </div>
             <div class="grid grid-cols-5 gap-1.5">${chipsHtml}</div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 pt-1">
               <span>未满复活: <strong class="text-slate-200">${r.missedReviveCount}场</strong></span>
-              <span>${escapeHtml(activeMo.label)}发言: <strong class="text-slate-200">${r.chats}条 (+${r.chatScore})</strong></span>
+              <span>发言: <strong class="text-slate-200">${r.chats}条 (+${r.chatScore})</strong></span>
+              <span>复活丹: <strong class="text-purple-300">${r.totalPills}个 (+${r.pillBonusScore})</strong></span>
               <span>总分: <strong class="text-amber-300">${r.totalScore.toFixed(1)}</strong></span>
             </div>
           </div>
@@ -2810,6 +2915,16 @@
               <span>条，达标得分：</span>
               <input id="ruleChatScore" type="number" min="0" max="200" step="1" value="${rules.chatPassScore}" ${disabledAttr} class="w-16 px-2 py-1 rounded-lg border text-center font-bold text-emerald-300 focus:outline-none ${inputStyle}" />
               <span>分（未达标 0 分）</span>
+            </div>
+          </div>
+
+          <!-- 4. 额外激励加分项（满分100分外叠加） -->
+          <div class="rounded-2xl bg-slate-950/90 border border-purple-800/50 p-4 space-y-3">
+            <div class="font-bold text-purple-300">五、额外激励加分项（100分制外直接叠加，可突破100分）</div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+              <span>每次盐场消耗 1 个复活丹，额外激励加：</span>
+              <input id="ruleRevivePillBonus" type="number" min="0" max="100" step="1" value="${rules.revivePillBonus}" ${disabledAttr} class="w-16 px-2 py-1 rounded-lg border text-center font-bold text-purple-300 focus:outline-none ${inputStyle}" />
+              <span>分（直接累加至当月综合总分之上，不设 100 分上限）</span>
             </div>
           </div>
         </div>
